@@ -127,7 +127,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <button id="forward">F · 전진</button><button id="reverse">R · 후진</button>
 <button id="vcbButton">O · VCB</button><button id="pantButton">P · 팬터그래프</button>
 <button id="dieselButton" style="display:none;">I · 디젤엔진</button>
-<button id="coast">C · 타행</button><button id="eb" class="danger">비상제동</button><button id="release">Shift · 제동 해제</button>
+<button id="coast">C · 타행</button><button id="eb" class="danger">비상제동</button><button id="release">Space · 제동 해제</button>
 </div>
 <h3>역행 / 제동 노치</h3>
 <div class="row">
@@ -166,7 +166,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <div class="stat"><small>경계장치</small><strong id="vigilance" class="good">정상</strong></div>
 <div class="stat"><small>비상제동</small><strong id="emergencyStatus">해제</strong></div>
 </div>
-<p class="muted">55초 동안 입력이 없으면 경고음이 10번(14초) 울리고, 응답이 없으면 비상제동합니다. 제동 해제: Shift</p>
+<p class="muted">55초 동안 입력이 없으면 경고음이 10번(14초) 울리고, 응답이 없으면 비상제동합니다. 제동 해제: Space</p>
 <button id="pedal">Space · 경계 페달</button> <span id="pedalTime" class="muted">입력 대기</span>
 </section>
 
@@ -982,6 +982,7 @@ function tick(now){
 
 function pedalPress(){
  initAudio();
+ if(emergency){releaseBrake();$("pedalTime").textContent="최근 입력: "+deviceTimeText();return}
  vigilanceLast=performance.now();
  warningStart=null;
  stopWarningSound();
@@ -1062,7 +1063,6 @@ document.addEventListener("keydown",e=>{
  initAudio();
  if(["INPUT","SELECT","TEXTAREA"].includes(document.activeElement.tagName))return;
  if(e.code==="Space"){e.preventDefault();if(!heldKeys.has("Space"))pedalPress();heldKeys.add("Space");return}
- if(e.key==="Shift"){if(!heldKeys.has(e.code)){heldKeys.add(e.code);releaseBrake()}return}
  if(e.code==="ArrowUp"||e.code==="ArrowDown"){e.preventDefault(); e.stopPropagation();}
  if(heldKeys.has(e.code))return;heldKeys.add(e.code);
  const k=e.key.toLowerCase();
