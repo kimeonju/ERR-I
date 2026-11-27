@@ -127,7 +127,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <button id="forward">F · 전진</button><button id="reverse">R · 후진</button>
 <button id="vcbButton">O · VCB</button><button id="pantButton">P · 팬터그래프</button>
 <button id="dieselButton" style="display:none;">I · 디젤엔진</button>
-<button id="coast">C · 타행</button><button id="eb" class="danger">비상제동</button><button id="release">제동 해제</button>
+<button id="coast">C · 타행</button><button id="eb" class="danger">비상제동</button><button id="release">Shift · 제동 해제</button>
 </div>
 <h3>역행 / 제동 노치</h3>
 <div class="row">
@@ -166,7 +166,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <div class="stat"><small>경계장치</small><strong id="vigilance" class="good">정상</strong></div>
 <div class="stat"><small>비상제동</small><strong id="emergencyStatus">해제</strong></div>
 </div>
-<p class="muted">55초 동안 입력이 없으면 경고음, 추가 15초 동안 응답이 없으면 비상제동합니다.</p>
+<p class="muted">55초 동안 입력이 없으면 경고음이 10번(14초) 울리고, 응답이 없으면 비상제동합니다. 제동 해제: Shift</p>
 <button id="pedal">Space · 경계 페달</button> <span id="pedalTime" class="muted">입력 대기</span>
 </section>
 
@@ -214,7 +214,7 @@ let turnout="직진",stationIndex=0,arrived=false;
 let lastFrame=performance.now(),vigilanceLast=performance.now(),warningStart=null;
 let overtakeMode=false,targetGap=2,targetSpeed=330,notchLabel="N";
 const trains=[],heldKeys=new Set();
-let warningSoundInterval = null;
+
 
 let audioCtx = null;
 function initAudio() {
@@ -545,24 +545,8 @@ function playWarningSound() {
  } catch(e) {}
 }
 
-function startWarningSound() {
- if (warningSoundInterval) return;
- playWarningSound();
- warningSoundInterval = setInterval(() => {
-  if (warningStart !== null && !emergency) {
-   playWarningSound();
-  } else {
-   stopWarningSound();
-  }
- }, 1000);
-}
-
-function stopWarningSound() {
- if (warningSoundInterval) {
-  clearInterval(warningSoundInterval);
-  warningSoundInterval = null;
- }
-}
+let warningBeepCount = 0;
+function stopWarningSound() {}
 
 function deviceSeconds(){
  const d=new Date();
@@ -577,6 +561,26 @@ function formatSec(sec){
  let h=Math.floor(sec/3600), m=Math.floor((sec%3600)/60);
  return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
 }
+
+// 정거장 1km 이내: "xkm ym" / 정거장 1m 이내: "xkm ym zmm" / 그 외: "x.x km"
+function formatDistance(){
+ const s = stations.find(st => st.km - distance > -0.001);
+ if(s){
+  const remain = s.km - distance;
+  const totalMm = Math.round(distance * 1e6);
+  const km = Math.floor(totalMm / 1e6);
+  const m  = Math.floor((totalMm % 1e6) / 1000);
+  const mm = totalMm % 1000;
+  if(Math.abs(remain) <= 0.001){
+   return km + "km " + m + "m " + mm + "mm";
+  }
+  if(remain > 0 && remain <= 1){
+   return km + "km " + m + "m";
+  }
+ }
+ return distance.toFixed(1) + " km";
+}
+
 function syncClock(){$("clock").textContent=deviceTimeText()}
 function log(msg){
  const el=document.createElement("div");
@@ -642,7 +646,7 @@ function applyEmergency(){
 
 function releaseBrake(){
  initAudio();
- emergency=false;power=0;notchLabel="N";log("비상제동 해제");render();
+ emergency=false;power=0;notchLabel="N";warningStart=null;warningBeepCount=0;vigilanceLast=performance.now();log("비상제동 해제");render();
 }
 
 function toggleVCB(){
@@ -866,7 +870,7 @@ function render(){
  updateTrainTypeAndNo();
  const secLimit = getSectionSpeedLimit();
  $("speed").textContent=Math.round(speed);$("speedbar").style.width=Math.min(100,speed/secLimit*100)+"%";
- $("distance").textContent=distance.toFixed(1)+" km";$("station").textContent=currentStationName();
+ $("distance").textContent=formatDistance();$("station").textContent=currentStationName();
  const ni=nextStationIndex();$("next").textContent=ni<0?"종착역":stations[ni].name;
  $("notch").textContent=notchLabel;$("limit").textContent=secLimit + " km/h";
  $("targetSpeed").textContent=Math.round(targetSpeed)+" km/h";
@@ -957,14 +961,19 @@ function tick(now){
  if(distance<=0&&direction===-1){distance=0;speed=0}
 
  const since=performance.now()-vigilanceLast;
- if(since>55000&&warningStart===null){
+ if(since>55000&&warningStart===null&&!emergency){
   warningStart=performance.now();
-  startWarningSound();
+  warningBeepCount=0;
   log("경계장치 경고");
  }
- if(warningStart!==null&&performance.now()-warningStart>15000&&!emergency){
-  applyEmergency();
-  log("경계장치 응답 없음 · 비상제동");
+ if(warningStart!==null&&!emergency){
+  const w=performance.now()-warningStart;
+  while(warningBeepCount<10&&w>=warningBeepCount*1400){playWarningSound();warningBeepCount++}
+  if(w>=14000){
+   warningStart=null;
+   applyEmergency();
+   log("경계장치 응답 없음 · 비상제동");
+  }
  }
 
  passStations();render();updateTimetable();updateOtherTable();updateTrack();
@@ -1053,6 +1062,7 @@ document.addEventListener("keydown",e=>{
  initAudio();
  if(["INPUT","SELECT","TEXTAREA"].includes(document.activeElement.tagName))return;
  if(e.code==="Space"){e.preventDefault();if(!heldKeys.has("Space"))pedalPress();heldKeys.add("Space");return}
+ if(e.key==="Shift"){if(!heldKeys.has(e.code)){heldKeys.add(e.code);releaseBrake()}return}
  if(e.code==="ArrowUp"||e.code==="ArrowDown"){e.preventDefault(); e.stopPropagation();}
  if(heldKeys.has(e.code))return;heldKeys.add(e.code);
  const k=e.key.toLowerCase();
