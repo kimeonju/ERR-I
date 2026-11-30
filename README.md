@@ -154,12 +154,6 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 </section>
 
 <section class="panel s12">
-<h2>역 선택 · 위치 설정</h2>
-<div class="row"><label for="stationSelect" style="margin:0;font-weight:bold;">역:</label><select id="stationSelect"></select><button id="goStation">선택 역 위치로 이동</button></div>
-<p class="muted">열차가 정차 중일 때 선택한 역 위치로 이동 설정할 수 있습니다.</p>
-</section>
-
-<section class="panel s12">
 <h2>노선 및 열차 위치</h2><div class="track" id="track"><div class="rail"></div><div id="trackMarks"></div></div>
 <div class="row between" id="trackTerminals"><span class="muted">서울 0 km</span><span class="muted">부산센텀 442.2 km</span></div>
 </section>
@@ -508,31 +502,6 @@ function loadGameData(){
  } catch(e){
   log("저장된 데이터를 불러오는 중 오류가 발생했습니다.");
  }
-}
-
-function refreshStationSelect(){
- const sel=$("stationSelect");
- if(!sel)return;
- sel.innerHTML="";
- stations.forEach((st,i)=>{
-  const opt=document.createElement("option");
-  opt.value=String(i);opt.textContent=st.name+" · "+st.km.toFixed(1)+" km";
-  sel.appendChild(opt);
- });
- const closest=stations.reduce((best,st,i)=>Math.abs(st.km-distance)<Math.abs(stations[best].km-distance)?i:best,0);
- sel.value=String(closest);
-}
-function goToSelectedStation(){
- initAudio();
- if(speed>.1){log("역 위치 설정은 정차 중에만 가능합니다");return;}
- const i=Number($("stationSelect").value);
- if(!Number.isInteger(i)||!stations[i])return;
- distance=stations[i].km;speed=0;power=0;notchLabel="N";arrived=(i===stations.length-1);
- stationIndex=i+1;
- direction=0;leftDoor=false;rightDoor=false;allowL=false;allowR=false;
- warningStart=null;vigilanceLast=performance.now();
- updateTimetable();updateOtherTable();updateTrack();render();
- log(stations[i].name+" 역 위치로 이동 설정");
 }
 
 function changeRoute(key){
@@ -1043,8 +1012,6 @@ function notchDown(){
  }
 }
 
-$("goStation").addEventListener("click",goToSelectedStation);
-
 $("routeSelect").addEventListener("change", (e)=>{
  initAudio();
  changeRoute(e.target.value);
@@ -1113,7 +1080,6 @@ document.addEventListener("keyup",e=>heldKeys.delete(e.code));
 window.addEventListener("blur",()=>heldKeys.clear());
 
 changeRoute("gyeongbu");
-refreshStationSelect();
 log("시뮬레이터 시작 · 저장 및 불러오기 팝업 제거 완료");
 requestAnimationFrame(tick);
 </script>
