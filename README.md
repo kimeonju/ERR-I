@@ -193,6 +193,15 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <p class="muted">일반 KTX 최고 300km/h · 가감속 1km/h/s</p>
 </section>
 <section class="panel s12"><h2>운행 기록</h2><div id="log" class="log"></div></section>
+<section class="panel s12">
+<h2>시작 지점 입력</h2>
+<p class="muted">원하는 역을 고르거나 km를 직접 입력한 뒤 적용하면 열차가 그 지점으로 이동합니다. (주행 중에도 가능하며 속도와 노치는 그대로 유지됩니다)</p>
+<div class="g3">
+<div><label for="startStationSelect">시작 역</label><select id="startStationSelect" style="width:100%"></select></div>
+<div><label for="startKmInput">또는 위치 직접 입력 (km)</label><input id="startKmInput" type="number" min="0" step="0.1" value="0"></div>
+<div><label>&nbsp;</label><button id="applyStart" class="active" style="width:100%">시작 지점 적용</button></div>
+</div>
+</section>
 </main>
 
 <script>
@@ -493,6 +502,8 @@ function loadGameData(){
   document.querySelector("#trackTerminals").innerHTML = `<span class="muted">${activeRoute.startName} 0 km</span><span class="muted">${activeRoute.endName} ${LEN} km</span>`;
   $("gapInput").value = targetGap;
   
+  populateStartSelect();
+  $("startKmInput").value=distance;
   initTrains();
   updateTimetable();
   updateOtherTable();
@@ -502,6 +513,32 @@ function loadGameData(){
  } catch(e){
   log("저장된 데이터를 불러오는 중 오류가 발생했습니다.");
  }
+}
+
+function populateStartSelect(){
+ const sel=$("startStationSelect");
+ sel.innerHTML="";
+ stations.forEach((st,i)=>{
+  const o=document.createElement("option");
+  o.value=String(i);
+  o.textContent=st.name+" ("+st.km+" km)";
+  sel.appendChild(o);
+ });
+ sel.value="0";
+ $("startKmInput").max=LEN;
+ $("startKmInput").value=0;
+}
+
+function applyStartPoint(km){
+ initAudio();
+ if(!Number.isFinite(km)||km<0||km>LEN){alert("시작 위치는 0~"+LEN+" km 사이로 입력하세요.");return}
+ distance=km;
+ arrived=(distance>=LEN);
+ stationIndex=0;
+ for(let i=0;i<stations.length;i++){if(stations[i].km<=distance)stationIndex=i}
+ $("startKmInput").value=km;
+ log("시작 지점 설정 · "+km.toFixed(1)+" km");
+ render();updateTrack();updateTimetable();
 }
 
 function changeRoute(key){
@@ -521,6 +558,7 @@ function changeRoute(key){
  $("headerSub").textContent = activeRoute.name + " (" + activeRoute.startName + " ~ " + activeRoute.endName + ") · 기기 시각 연동 시뮬레이터";
  document.querySelector("#trackTerminals").innerHTML = `<span class="muted">${activeRoute.startName} 0 km</span><span class="muted">${activeRoute.endName} ${LEN} km</span>`;
  
+ populateStartSelect();
  initTrains();
  updateTimetable();
  updateOtherTable();
@@ -1032,6 +1070,11 @@ $("trainNoInput").addEventListener("input", ()=>{
  updateTrack();
 });
 
+$("startStationSelect").addEventListener("change",()=>{
+ const st=stations[Number($("startStationSelect").value)];
+ if(st)$("startKmInput").value=st.km;
+});
+$("applyStart").addEventListener("click",()=>applyStartPoint(Number($("startKmInput").value)));
 $("saveGame").addEventListener("click", saveGameData);
 $("loadGame").addEventListener("click", loadGameData);
 
