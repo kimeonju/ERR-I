@@ -380,7 +380,7 @@ const routes = {
   ],
   majorMarks: [{n:"서울",k:0},{n:"가평설악",k:59.2},{n:"춘천조양",k:86.8},{n:"동홍천",k:103.4}]
 }
-};
+];
 
 let currentRouteKey = "gyeongbu";
 let activeRoute = routes[currentRouteKey];
