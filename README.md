@@ -96,7 +96,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <option value="jeolla">전라선 (서울 ~ 여수엑스포)</option>
 <option value="gyeongjeon">경전선 (서울 ~ 진주)</option>
 <option value="donghae">동해선 (서울 ~ 포항)</option>
-<option value="yangyang">서울양양선 (서울 ~ 양양)</option>
+<option value="yangyang">양양선 (서울 ~ 양양)</option>
 </select>
 </div>
 </div>
