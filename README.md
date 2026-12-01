@@ -96,7 +96,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <option value="jeolla">전라선 (서울 ~ 여수엑스포)</option>
 <option value="gyeongjeon">경전선 (서울 ~ 진주)</option>
 <option value="donghae">동해선 (서울 ~ 포항)</option>
-<option value="yangyang1">양양선 (서울 ~ 낙산사)</option>
+<option value="yangyang">양양선 (서울 ~ 낙산사)</option>
 </select>
 </div>
 </div>
@@ -360,7 +360,7 @@ const routes = {
   ],
   majorMarks: [{n:"서울",k:0},{n:"대전",k:166.3},{n:"동대구",k:293.1},{n:"포항",k:365.0}]
  },
- yangyang1: {
+ yangyang: {
   name: "양양선",  
   startName: "서울",
   endName: "낙산사",
