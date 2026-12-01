@@ -96,7 +96,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <option value="jeolla">전라선 (서울 ~ 여수엑스포)</option>
 <option value="gyeongjeon">경전선 (서울 ~ 진주)</option>
 <option value="donghae">동해선 (서울 ~ 포항)</option>
-<option value="yangyang1">양양선1단계 (서울 ~ 동홍천)</option>
+<option value="yangyang1">양양선 (서울 ~ 낙산사)</option>
 </select>
 </div>
 </div>
@@ -361,10 +361,10 @@ const routes = {
   majorMarks: [{n:"서울",k:0},{n:"대전",k:166.3},{n:"동대구",k:293.1},{n:"포항",k:365.0}]
  },
  yangyang1: {
-  name: "양양선1단계",  
+  name: "양양선",  
   startName: "서울",
-  endName: "동홍천",
-  len: 181.2,
+  endName: "낙산사",
+  len: 187.0,
   startHour: 5,
   startMinute: 5,
   stations: [
@@ -374,9 +374,11 @@ const routes = {
     {name:"덕소", km:33.2, limit:220, arr:6*3600+0*60, dep:6*3600+5*60},
     {name:"마석", km:43.2, limit:270, arr:6*3600+10*60, dep:6*3600+15*60},
     {name:"가평설악", km:59.2, limit:270, arr:6*3600+25*60, dep:6*3600+30*60},
-    {name:"춘천조양", km:86.8, limit:270, arr:6*3600+30*60, dep:6*3600+40*60},
-    {name:"동홍천", km:103.4, limit:270, arr:6*3600+40*60, dep:6*3600+45*60},
-    
+    {name:"춘천조양", km:86.8, limit:270, arr:6*3600+50*60, dep:7*3600},
+    {name:"동홍천", km:103.4, limit:270, arr:7*3600+10*60, dep:7*3600+15*60},
+    {name:"인제상남", km:145.4, limit:300, arr:7*3600+45*60, dep:7*3600+50*60},
+    {name:"양양역KTX", km:181.2, limit:220, arr:8*3600+5*60, dep:8*3600+10*60},
+    {name:"낙산사", km:187.0, limit:190, arr:8*3600+35*60, dep:6*3600+40*60},
   ],
   majorMarks: [{n:"서울",k:0},{n:"가평설악",k:59.2},{n:"춘천조양",k:86.8},{n:"동홍천",k:103.4}]
 }
