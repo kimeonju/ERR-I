@@ -96,6 +96,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <option value="jeolla">전라선 (서울 ~ 여수엑스포)</option>
 <option value="gyeongjeon">경전선 (서울 ~ 진주)</option>
 <option value="donghae">동해선 (서울 ~ 포항)</option>
+<option value="yangyang">서울양양선 (서울 ~ 양양)</option>
 </select>
 </div>
 </div>
@@ -244,8 +245,8 @@ const routes = {
   startHour: 5,
   startMinute: 0,
   stations: [
-   {name:"서울",km:0,limit:330,arr:"",dep:5*3600},
-   {name:"영등포",km:9.1,limit:330,arr:5*3600+8*60,dep:5*3600+10*60},
+   {name:"서울",km:0,limit:220,arr:"",dep:5*3600},
+   {name:"영등포",km:9.1,limit:220,arr:5*3600+8*60,dep:5*3600+10*60},
    {name:"안양",km:23.9,limit:330,arr:5*3600+20*60,dep:5*3600+22*60},
    {name:"수원",km:41.5,limit:330,arr:5*3600+34*60,dep:5*3600+37*60},
    {name:"오산",km:55.0,limit:330,arr:5*3600+47*60,dep:5*3600+49*60},
@@ -281,9 +282,10 @@ const routes = {
   startHour: 5,
   startMinute: 10,
   stations: [
-   {name:"서울",km:0,limit:330,arr:"",dep:5*3600+10*60},
-   {name:"용산",km:3.2,limit:330,arr:5*3600+15*60,dep:5*3600+17*60},
-   {name:"광명",km:17.7,limit:330,arr:5*3600+27*60,dep:5*3600+30*60},
+   {name:"서울",km:0,limit:170,arr:"",dep:5*3600+15*60},
+   {name:"용산",km:3.2,limit:170,arr:5*3600+20*60,dep:5*3600+22*60},
+   {name:"영등포",km:9.1,limit:170,arr:5*3600+20*60,dep:5*3600+22*60},
+   {name:"광명",km:17.7,limit:330,arr:5*3600+32*60,dep:5*3600+35*60},
    {name:"오송",km:132.6,limit:330,arr:6*3600+18*60,dep:6*3600+21*60},
    {name:"공주",km:164.8,limit:330,arr:6*3600+32*60,dep:6*3600+35*60},
    {name:"익산",km:208.6,limit:330,arr:6*3600+51*60,dep:6*3600+56*60},
@@ -302,8 +304,9 @@ const routes = {
   startHour: 5,
   startMinute: 15,
   stations: [
-   {name:"서울",km:0,limit:330,arr:"",dep:5*3600+15*60},
-   {name:"용산",km:3.2,limit:330,arr:5*3600+20*60,dep:5*3600+22*60},
+   {name:"서울",km:0,limit:170,arr:"",dep:5*3600+15*60},
+   {name:"용산",km:3.2,limit:170,arr:5*3600+20*60,dep:5*3600+22*60},
+   {name:"영등포",km:9.1,limit:170,arr:5*3600+20*60,dep:5*3600+22*60},
    {name:"광명",km:17.7,limit:330,arr:5*3600+32*60,dep:5*3600+35*60},
    {name:"오송",km:132.6,limit:330,arr:6*3600+23*60,dep:6*3600+26*60},
    {name:"익산",km:208.6,limit:330,arr:6*3600+56*60,dep:7*3600+1*60},
@@ -314,7 +317,7 @@ const routes = {
    {name:"여천",km:377.9,limit:330,arr:8*3600+47*60,dep:8*3600+50*60},
    {name:"여수엑스포",km:389.0,limit:330,arr:9*3600+0*60,dep:""}
   ],
-  majorMarks: [{n:"서울",k:0},{n:"오송",k:132.6},{n:"익산",k:208.6},{n:"전주",k:234.1},{n:"순천",k:338.9},{n:"여수엑스포",k:389.0}]
+  majorMarks: [{n:"서울",k:0},{n:"용산",k:3.2}{n:"오송",k:132.6},{n:"익산",k:208.6},{n:"전주",k:234.1},{n:"순천",k:338.9},{n:"여수엑스포",k:389.0}]
  },
  gyeongjeon: {
   name: "경전선",
@@ -324,7 +327,7 @@ const routes = {
   startHour: 5,
   startMinute: 20,
   stations: [
-   {name:"서울",km:0,limit:330,arr:"",dep:5*3600+20*60},
+   {name:"서울",km:0,limit:170,arr:"",dep:5*3600+20*60},
    {name:"광명",km:17,limit:330,arr:5*3600+37*60,dep:5*3600+40*60},
    {name:"천안아산",km:96.5,limit:330,arr:6*3600+10*60,dep:6*3600+13*60},
    {name:"오송",km:131.5,limit:330,arr:6*3600+30*60,dep:6*3600+33*60},
@@ -356,7 +359,27 @@ const routes = {
    {name:"포항",km:365.0,limit:330,arr:8*3600+40*60,dep:""}
   ],
   majorMarks: [{n:"서울",k:0},{n:"대전",k:166.3},{n:"동대구",k:293.1},{n:"포항",k:365.0}]
- }
+ },
+ yangyang: {
+  name: "양양선1단계",  
+  startName: "서울",
+  endName: "동홍천",
+  len: 181.2,
+  startHour: 5,
+  startMinute: 5,
+  stations: [
+    {name:"서울", km:0, limit:220, arr:4*3600+55*60, dep:5*3600+5*60},
+    {name:"용산", km:3.2, limit:190, arr:5*3600+10*60, dep:5*3600+15*60},
+    {name:"청량리", km:15.9, limit:220, arr:5*3600+30*60, dep:5*3600+40*60},
+    {name:"덕소", km:33.2, limit:220, arr:6*3600+0*60, dep:6*3600+5*60},
+    {name:"마석", km:43.2, limit:270, arr:5*3600+10*60, dep:5*3600+15*60},
+    {name:"가평설악", km:59.2, limit:270, arr:5*3600+25*60, dep:5*3600+30*60},
+    {name:"춘천조양", km:86.8, limit:270, arr:5*3600+30*60, dep:5*3600+40*60},
+    {name:"동홍천", km:103.4, limit:270, arr:5*3600+40*60, dep:5*3600+45*60},
+    
+  ],
+  majorMarks: [{n:"서울",k:0},{n:"가평설악",k:59.2},{n:"춘천조양",k:86.8},{n:"동홍천",k:103.4}]
+}
 };
 
 let currentRouteKey = "gyeongbu";
