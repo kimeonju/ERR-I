@@ -361,7 +361,7 @@ const routes = {
   majorMarks: [{n:"서울",k:0},{n:"대전",k:166.3},{n:"동대구",k:293.1},{n:"포항",k:365.0}]
  },
  yangyang: {
-  name: "양양선1단계",  
+  name: "양양선",  
   startName: "서울",
   endName: "동홍천",
   len: 181.2,
