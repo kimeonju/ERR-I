@@ -97,6 +97,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <option value="gyeongjeon">경전선 (서울 ~ 진주)</option>
 <option value="donghae">동해선 (서울 ~ 포항)</option>
 <option value="yangyang">양양선 (서울 ~ 낙산사)</option>
+<option value="gangneung">강릉선 (서울 ~ 강릉)</option>
 </select>
 </div>
 </div>
@@ -381,12 +382,12 @@ const routes = {
     {name:"낙산사", km:187.0, limit:190, arr:8*3600+35*60, dep:8*3600+40*60},
   ],
   majorMarks: [{n:"서울",k:0},{n:"가평설악",k:59.2},{n:"춘천조양",k:86.8},{n:"동홍천",k:103.4}]
-}
- yangyang: {
-  name: "양양선",  
+},
+ gangneung: {
+  name: "강릉선",  
   startName: "서울",
-  endName: "낙산사",
-  len: 187.0,
+  endName: "강릉",
+  len: 228.0,
   startHour: 5,
   startMinute: 5,
   stations: [
@@ -400,7 +401,7 @@ const routes = {
     {name:"동홍천", km:103.4, limit:270, arr:7*3600+10*60, dep:7*3600+15*60},
     {name:"인제상남", km:145.4, limit:300, arr:7*3600+45*60, dep:7*3600+50*60},
     {name:"주문진", km:209.2, limit:220, arr:8*3600+10*60, dep:8*3600+20*60},
-    {name:"강릉", km:228, limit:190, arr:8*3600+50*60, dep:9*3600+10*60},
+    {name:"강릉", km:228.0, limit:190, arr:8*3600+50*60, dep:9*3600+10*60},
   ],
   majorMarks: [{n:"서울",k:0},{n:"가평설악",k:59.2},{n:"춘천조양",k:86.8},{n:"동홍천",k:103.4}]
 }
