@@ -246,7 +246,7 @@ const routes = {
   startHour: 5,
   startMinute: 0,
   stations: [
-   {name:"서울",km:0,limit:220,arr:"",dep:5*3600},
+   {name:"서울",km:0,limit:220,arr:"4*3600+50*60",dep:5*3600},
    {name:"영등포",km:9.1,limit:220,arr:5*3600+8*60,dep:5*3600+10*60},
    {name:"안양",km:23.9,limit:330,arr:5*3600+20*60,dep:5*3600+22*60},
    {name:"수원",km:41.5,limit:330,arr:5*3600+34*60,dep:5*3600+37*60},
