@@ -97,7 +97,9 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <option value="gyeongjeon">경전선 (서울 ~ 진주)</option>
 <option value="donghae">동해선 (서울 ~ 포항)</option>
 <option value="yangyang">양양선 (서울 ~ 낙산사)</option>
+<option value="sokcho">속초선 (서울 ~ 속초)</option>
 <option value="gangneung">강릉선 (서울 ~ 강릉)</option>
+<option value="jungang">중앙선 (서울 ~ 안동)</option>
 </select>
 </div>
 </div>
@@ -381,6 +383,27 @@ const routes = {
     {name:"양양역KTX", km:181.2, limit:220, arr:8*3600+5*60, dep:8*3600+10*60},
     {name:"낙산사", km:187.0, limit:190, arr:8*3600+35*60, dep:8*3600+40*60},
   ],
+ sokcho: {
+  name: "속초선",  
+  startName: "서울",
+  endName: "속초",
+  len: 199.0,
+  startHour: 5,
+  startMinute: 5,
+  stations: [
+    {name:"서울", km:0, limit:220, arr:4*3600+55*60, dep:5*3600+5*60},
+    {name:"용산", km:3.2, limit:190, arr:5*3600+10*60, dep:5*3600+15*60},
+    {name:"청량리", km:15.9, limit:220, arr:5*3600+30*60, dep:5*3600+40*60},
+    {name:"덕소", km:33.2, limit:220, arr:6*3600+0*60, dep:6*3600+5*60},
+    {name:"마석", km:43.2, limit:270, arr:6*3600+10*60, dep:6*3600+15*60},
+    {name:"가평설악", km:59.2, limit:270, arr:6*3600+25*60, dep:6*3600+30*60},
+    {name:"춘천조양", km:86.8, limit:270, arr:6*3600+50*60, dep:7*3600},
+    {name:"동홍천", km:103.4, limit:270, arr:7*3600+10*60, dep:7*3600+15*60},
+    {name:"인제상남", km:145.4, limit:300, arr:7*3600+45*60, dep:7*3600+50*60},
+    {name:"양양역KTX", km:181.2, limit:220, arr:8*3600+5*60, dep:8*3600+10*60},
+    {name:"낙산사", km:187.0, limit:190, arr:8*3600+35*60, dep:8*3600+40*60},
+    {name:"속초", km:199.0, limit:190, arr:9*3600, dep:9*3600+20*60},
+  ],
   majorMarks: [{n:"서울",k:0},{n:"가평설악",k:59.2},{n:"춘천조양",k:86.8},{n:"동홍천",k:103.4}]
 },
  gangneung: {
@@ -405,6 +428,30 @@ const routes = {
   ],
   majorMarks: [{n:"서울",k:0},{n:"가평설악",k:59.2},{n:"춘천조양",k:86.8},{n:"동홍천",k:103.4}]
 }
+jungang: {
+  name: "중앙선",  
+  startName: "서울",
+  endName: "안동",
+  len: 219.4,
+  startHour: 5,
+  startMinute: 5,
+  stations: [
+    {name:"서울", km:0, limit:220, arr:4*3600+55*60, dep:5*3600+5*60},
+    {name:"용산", km:3.2, limit:190, arr:5*3600+10*60, dep:5*3600+15*60},
+    {name:"청량리", km:15.9, limit:220, arr:5*3600+30*60, dep:5*3600+40*60},
+    {name:"덕소", km:33.2, limit:220, arr:6*3600+0*60, dep:6*3600+5*60},
+    {name:"양평", km:63.8, limit:270, arr:6*3600+20*60, dep:6*3600+25*60},
+    {name:"용문", km:70.4, limit:270, arr:6*3600+35*60, dep:6*3600+40*60},
+    {name:"서원주", km:95.1, limit:270, arr:7*3600, dep:7*3600+5*60},
+    {name:"원주", km:110.6, limit:270, arr:7*3600+15*60, dep:7*3600+20*60},
+    {name:"제천", km:138.0, limit:220, arr:7*3600+50*60, dep:8*3600},
+    {name:"도담", km:164.4, limit:270, arr:8*3600+30*60, dep:8*3600+35*60},
+    {name:"단양", km:180.4, limit:270, arr:8*3600+45*60, dep:8*3600+50*60},
+    {name:"영주", km:204.2, limit:190, arr:9*3600+40*60, dep:9*3600+50*60},
+    {name:"안동", km:235.3, limit:190, arr:10*3600, dep:10*3600+20*60},
+  ],
+  majorMarks: [{n:"서울",k:0},{n:"가평설악",k:59.2},{n:"춘천조양",k:86.8},{n:"동홍천",k:103.4}]
+},
 };
 
 let currentRouteKey = "gyeongbu";
