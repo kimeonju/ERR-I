@@ -100,7 +100,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <option value="sokcho">속초선 (서울 ~ 속초)</option>
 <option value="gangneung">강릉선 (서울 ~ 강릉)</option>
 <option value="jungang">중앙선 (서울 ~ 안동)</option>
-<option value="nambu-naeryuk">남부내륙선 (서울 ~ 거제)</option>
+<option value="nambu_naeryuk">남부내륙선 (서울 ~ 거제)</option>
 </select>
 </div>
 </div>
@@ -455,11 +455,11 @@ jungang: {
   ],
   majorMarks: [{n:"서울",k:0},{n:"원주",k:110.6},{n:"도담",k:164.4},{n:"안동",k:219.4}]
 },
-Nambunaeryuk: {
+ nambu_naeryuk: {
   name: "남부내륙선",
   startName: "서울",
   endName: "거제",
-  len: 442.2,
+  len: 390.0,
   startHour: 5,
   startMinute: 0,
   stations: [
