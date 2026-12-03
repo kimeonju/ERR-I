@@ -456,7 +456,7 @@ jungang: {
   majorMarks: [{n:"서울",k:0},{n:"원주",k:110.6},{n:"도담",k:164.4},{n:"안동",k:219.4}]
 },
 Nambunaeryuk: {
-  name: "남부내륙",
+  name: "남부내륙선",
   startName: "서울",
   endName: "거제",
   len: 442.2,
