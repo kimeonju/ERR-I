@@ -248,7 +248,7 @@ const routes = {
   startHour: 5,
   startMinute: 0,
   stations: [
-   {name:"서울",km:0,limit:220,arr:"4*3600+50*60",dep:5*3600},
+   {name:"서울",km:0,limit:220,arr:4*3600+50*60,dep:5*3600},
    {name:"영등포",km:9.1,limit:220,arr:5*3600+8*60,dep:5*3600+10*60},
    {name:"안양",km:23.9,limit:330,arr:5*3600+20*60,dep:5*3600+22*60},
    {name:"수원",km:41.5,limit:330,arr:5*3600+34*60,dep:5*3600+37*60},
@@ -382,7 +382,9 @@ const routes = {
     {name:"인제상남", km:145.4, limit:300, arr:7*3600+45*60, dep:7*3600+50*60},
     {name:"양양역KTX", km:181.2, limit:220, arr:8*3600+5*60, dep:8*3600+10*60},
     {name:"낙산사", km:187.0, limit:190, arr:8*3600+35*60, dep:8*3600+40*60},
-  ],
+   ]
+     majorMarks: [{n:"서울",k:0},{n:"가평설악",k:59.2},{n:"춘천조양",k:86.8},{n:"동홍천",k:103.4},{n:"낙산사",k:187.0}]
+   },
  sokcho: {
   name: "속초선",  
   startName: "서울",
@@ -427,7 +429,7 @@ const routes = {
     {name:"강릉", km:228.0, limit:190, arr:8*3600+50*60, dep:9*3600+10*60},
   ],
   majorMarks: [{n:"서울",k:0},{n:"가평설악",k:59.2},{n:"춘천조양",k:86.8},{n:"동홍천",k:103.4}]
-}
+}, 
 jungang: {
   name: "중앙선",  
   startName: "서울",
@@ -451,7 +453,7 @@ jungang: {
     {name:"안동", km:219.4, limit:190, arr:10*3600, dep:10*3600+20*60},
   ],
   majorMarks: [{n:"서울",k:0},{n:"원주",k:110.6},{n:"도담",k:164.4},{n:"안동",k:219.4}]
-},
+}
 };
 
 let currentRouteKey = "gyeongbu";
