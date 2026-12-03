@@ -100,6 +100,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <option value="sokcho">속초선 (서울 ~ 속초)</option>
 <option value="gangneung">강릉선 (서울 ~ 강릉)</option>
 <option value="jungang">중앙선 (서울 ~ 안동)</option>
+<option value="nambu-naeryuk">남부내륙선 (서울 ~ 거제)</option>
 </select>
 </div>
 </div>
@@ -453,7 +454,37 @@ jungang: {
     {name:"안동", km:219.4, limit:190, arr:10*3600, dep:10*3600+20*60},
   ],
   majorMarks: [{n:"서울",k:0},{n:"원주",k:110.6},{n:"도담",k:164.4},{n:"안동",k:219.4}]
-}
+},
+Nambunaeryuk: {
+  name: "남부내륙",
+  startName: "서울",
+  endName: "거제",
+  len: 442.2,
+  startHour: 5,
+  startMinute: 0,
+  stations: [
+   {name:"서울",km:0,limit:220,arr:4*3600+50*60,dep:5*3600},
+   {name:"영등포",km:9.1,limit:220,arr:5*3600+8*60,dep:5*3600+10*60},
+   {name:"안양",km:23.9,limit:330,arr:5*3600+20*60,dep:5*3600+22*60},
+   {name:"수원",km:41.5,limit:330,arr:5*3600+34*60,dep:5*3600+37*60},
+   {name:"오산",km:55.0,limit:330,arr:5*3600+47*60,dep:5*3600+49*60},
+   {name:"평택",km:75.0,limit:330,arr:6*3600+2*60,dep:6*3600+4*60},
+   {name:"천안",km:96.6,limit:330,arr:6*3600+18*60,dep:6*3600+21*60},
+   {name:"대전",km:166.3,limit:330,arr:7*3600+0*60,dep:7*3600+5*60},
+   {name:"옥천",km:181.4,limit:330,arr:7*3600+16*60,dep:7*3600+18*60},
+   {name:"영동",km:211.6,limit:330,arr:7*3600+38*60,dep:7*3600+40*60},
+   {name:"황간",km:226.2,limit:330,arr:7*3600+50*60,dep:7*3600+52*60},
+   {name:"추풍령",km:234.7,limit:330,arr:7*3600+58*60,dep:8*3600+0*60},
+   {name:"김천",km:253.8,limit:330,arr:8*3600+13*60,dep:8*3600+15*60},
+   {name:"성주",km:268.0,limit:330,arr:8*3600+30*60,dep:8*3600+33*60},
+   {name:"합천",km:300.0,limit:330,arr:8*3600+47*60,dep:8*3600+49*60},
+   {name:"진주",km:355.0,limit:330,arr:9*3600+00*60,dep:9*3600+7*60},
+   {name:"고성",km:370.0,limit:330,arr:9*3600+17*60,dep:9*3600+20*60},
+   {name:"통영",km:380.0,limit:330,arr:9*3600+30*60,dep:9*3600+32*60},
+   {name:"거제",km:390.0,limit:330,arr:9*3600+40*60,dep:10*3600+00*60},
+  ],
+  majorMarks: [{n:"서울",k:0},{n:"수원",k:41.5},{n:"대전",k:166.3},{n:"김천",k:253.8},{n:"진주",k:355.0},{n:"거제",k:390.0}]
+ }
 };
 
 let currentRouteKey = "gyeongbu";
