@@ -229,7 +229,6 @@ let lastFrame=performance.now(),vigilanceLast=performance.now(),warningStart=nul
 let overtakeMode=false,targetGap=2,targetSpeed=330,notchLabel="N";
 const trains=[],heldKeys=new Set();
 
-
 let audioCtx = null;
 function initAudio() {
  if (!audioCtx) {
@@ -365,7 +364,7 @@ const routes = {
   majorMarks: [{n:"서울",k:0},{n:"대전",k:166.3},{n:"동대구",k:293.1},{n:"포항",k:365.0}]
  },
  yangyang: {
-  name: "양양선",  
+  name: "양양선",
   startName: "서울",
   endName: "낙산사",
   len: 187.0,
@@ -382,12 +381,12 @@ const routes = {
     {name:"동홍천", km:103.4, limit:270, arr:7*3600+10*60, dep:7*3600+15*60},
     {name:"인제상남", km:145.4, limit:300, arr:7*3600+45*60, dep:7*3600+50*60},
     {name:"양양역KTX", km:181.2, limit:220, arr:8*3600+5*60, dep:8*3600+10*60},
-    {name:"낙산사", km:187.0, limit:190, arr:8*3600+35*60, dep:8*3600+40*60},
-   ], 
-     majorMarks: [{n:"서울",k:0},{n:"가평설악",k:59.2},{n:"춘천조양",k:86.8},{n:"동홍천",k:103.4},{n:"낙산사",k:187.0}]
-   },
+    {name:"낙산사", km:187.0, limit:190, arr:8*3600+35*60, dep:8*3600+40*60}
+   ],
+   majorMarks: [{n:"서울",k:0},{n:"가평설악",k:59.2},{n:"춘천조양",k:86.8},{n:"동홍천",k:103.4},{n:"낙산사",k:187.0}]
+ },
  sokcho: {
-  name: "속초선",  
+  name: "속초선",
   startName: "서울",
   endName: "속초",
   len: 199.0,
@@ -405,12 +404,12 @@ const routes = {
     {name:"인제상남", km:145.4, limit:300, arr:7*3600+45*60, dep:7*3600+50*60},
     {name:"양양역KTX", km:181.2, limit:220, arr:8*3600+5*60, dep:8*3600+10*60},
     {name:"낙산사", km:187.0, limit:190, arr:8*3600+35*60, dep:8*3600+40*60},
-    {name:"속초", km:199.0, limit:190, arr:9*3600, dep:9*3600+20*60},
+    {name:"속초", km:199.0, limit:190, arr:9*3600, dep:9*3600+20*60}
   ],
   majorMarks: [{n:"서울",k:0},{n:"가평설악",k:59.2},{n:"춘천조양",k:86.8},{n:"동홍천",k:103.4}]
-},
+ },
  gangneung: {
-  name: "강릉선",  
+  name: "강릉선",
   startName: "서울",
   endName: "강릉",
   len: 228.0,
@@ -427,12 +426,12 @@ const routes = {
     {name:"동홍천", km:103.4, limit:270, arr:7*3600+10*60, dep:7*3600+15*60},
     {name:"인제상남", km:145.4, limit:300, arr:7*3600+45*60, dep:7*3600+50*60},
     {name:"주문진", km:209.2, limit:220, arr:8*3600+10*60, dep:8*3600+20*60},
-    {name:"강릉", km:228.0, limit:190, arr:8*3600+50*60, dep:9*3600+10*60},
+    {name:"강릉", km:228.0, limit:190, arr:8*3600+50*60, dep:9*3600+10*60}
   ],
   majorMarks: [{n:"서울",k:0},{n:"가평설악",k:59.2},{n:"춘천조양",k:86.8},{n:"동홍천",k:103.4}]
-}, 
-jungang: {
-  name: "중앙선",  
+ },
+ jungang: {
+  name: "중앙선",
   startName: "서울",
   endName: "안동",
   len: 219.4,
@@ -451,11 +450,11 @@ jungang: {
     {name:"도담", km:164.4, limit:270, arr:8*3600+30*60, dep:8*3600+35*60},
     {name:"단양", km:180.4, limit:270, arr:8*3600+45*60, dep:8*3600+50*60},
     {name:"영주", km:204.2, limit:190, arr:9*3600+40*60, dep:9*3600+50*60},
-    {name:"안동", km:219.4, limit:190, arr:10*3600, dep:10*3600+20*60},
+    {name:"안동", km:219.4, limit:190, arr:10*3600, dep:10*3600+20*60}
   ],
   majorMarks: [{n:"서울",k:0},{n:"원주",k:110.6},{n:"도담",k:164.4},{n:"안동",k:219.4}]
-},
-nambu_naeryuk: {
+ },
+ nambu_naeryuk: {
   name: "남부내륙선",
   startName: "서울",
   endName: "거제",
@@ -481,7 +480,7 @@ nambu_naeryuk: {
    {name:"진주",km:355.0,limit:330,arr:9*3600,dep:9*3600+7*60},
    {name:"고성",km:370.0,limit:330,arr:9*3600+17*60,dep:9*3600+20*60},
    {name:"통영",km:380.0,limit:330,arr:9*3600+30*60,dep:9*3600+32*60},
-   {name:"거제",km:390.0,limit:330,arr:9*3600+40*60,dep:10*3600},
+   {name:"거제",km:390.0,limit:330,arr:9*3600+40*60,dep:10*3600}
   ],
   majorMarks: [{n:"서울",k:0},{n:"수원",k:41.5},{n:"대전",k:166.3},{n:"김천",k:253.8},{n:"진주",k:355.0},{n:"거제",k:390.0}]
  }
@@ -536,7 +535,7 @@ function updateTrainTypeAndNo(){
   $("thirdSysBox").style.display = "block";
   $("dieselButton").style.display = "inline-block";
   $("propaneInfoBox").style.display = "block";
-  
+
   $("vcbButton").textContent = "O · 프로판엔진";
   $("pantButton").textContent = "P · 환원기";
   $("dieselButton").textContent = "I · 디젤엔진";
@@ -547,7 +546,7 @@ function updateTrainTypeAndNo(){
   $("thirdSysBox").style.display = "none";
   $("dieselButton").style.display = "none";
   $("propaneInfoBox").style.display = "none";
-  
+
   $("vcbButton").textContent = "O · VCB";
   $("pantButton").textContent = "P · 팬터그래프";
   $("controlKeyGuide").textContent = "P5: +1.8 km/h/s · B5: −1.8 km/h/s · Space: 경계 페달 · T: 추월 모드";
@@ -597,7 +596,7 @@ function loadGameData(){
   $("trainTypeSelect").value = data.userTrainTypeSelect || "ERR";
   $("customTrainType").value = data.customTrainTypeVal || "";
   $("trainNoInput").value = data.userTrainNo || "001";
-  
+
   updateTrainTypeAndNo();
 
   currentRouteKey = data.currentRouteKey;
@@ -605,7 +604,7 @@ function loadGameData(){
   LEN = activeRoute.len;
   stations = activeRoute.stations;
   $("routeSelect").value = currentRouteKey;
-  
+
   speed = data.speed;
   distance = data.distance;
   direction = data.direction;
@@ -629,7 +628,7 @@ function loadGameData(){
   $("headerSub").textContent = activeRoute.name + " (" + activeRoute.startName + " ~ " + activeRoute.endName + ") · 기기 시각 연동 시뮬레이터";
   document.querySelector("#trackTerminals").innerHTML = `<span class="muted">${activeRoute.startName} 0 km</span><span class="muted">${activeRoute.endName} ${LEN} km</span>`;
   $("gapInput").value = targetGap;
-  
+
   populateStartSelect();
   $("startKmInput").value=distance;
   initTrains();
@@ -649,7 +648,7 @@ function populateStartSelect(){
  stations.forEach((st,i)=>{
   const o=document.createElement("option");
   o.value=String(i);
-  o.textContent=st.name+" ("+st.km+" km)";
+  o.textContent=st.name+" ("+st.km+" km · 제한 "+st.limit+" km/h)";
   sel.appendChild(o);
  });
  sel.value="0";
@@ -665,7 +664,7 @@ function applyStartPoint(km){
  stationIndex=0;
  for(let i=0;i<stations.length;i++){if(stations[i].km<=distance)stationIndex=i}
  $("startKmInput").value=km;
- log("시작 지점 설정 · "+km.toFixed(1)+" km");
+ log("시작 지점 설정 · "+km.toFixed(1)+" km (제한속도 "+getSectionSpeedLimit()+" km/h)");
  render();updateTrack();updateTimetable();
 }
 
@@ -674,25 +673,25 @@ function changeRoute(key){
  activeRoute = routes[key];
  LEN = activeRoute.len;
  stations = activeRoute.stations;
- 
+
  if(distance > LEN) distance = LEN;
  arrived = (distance >= LEN);
- 
+
  stationIndex = 0;
  for(let i=0; i<stations.length; i++){
   if(stations[i].km <= distance) stationIndex = i;
  }
- 
+
  $("headerSub").textContent = activeRoute.name + " (" + activeRoute.startName + " ~ " + activeRoute.endName + ") · 기기 시각 연동 시뮬레이터";
  document.querySelector("#trackTerminals").innerHTML = `<span class="muted">${activeRoute.startName} 0 km</span><span class="muted">${activeRoute.endName} ${LEN} km</span>`;
- 
+
  populateStartSelect();
  initTrains();
  updateTimetable();
  updateOtherTable();
  updateTrack();
  render();
- log(activeRoute.name + " 노선으로 변경되었습니다. (속력·위치·상태 유지)");
+ log(activeRoute.name + " 노선으로 변경되었습니다. (현재 제한속도: " + getSectionSpeedLimit() + " km/h)");
 }
 
 function playWarningSound() {
@@ -728,7 +727,6 @@ function formatSec(sec){
  return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
 }
 
-// 정거장 1km 이내: "xkm ym" / 정거장 1m 이내: "xkm ym zmm" / 그 외: "x.x km"
 function formatDistance(){
  const s = stations.find(st => st.km - distance > -0.001);
  if(s){
@@ -756,11 +754,13 @@ function log(msg){
 }
 
 function getSectionSpeedLimit(){
- let routeLimit = maxLimitSpeed;
- if(currentRouteKey === "gyeongbu" && distance >= 388.0){
-  routeLimit = Math.min(routeLimit, 270);
+ let sectionLimit = maxLimitSpeed;
+ for(let i = 0; i < stations.length; i++){
+  if(distance + 0.02 >= stations[i].km && typeof stations[i].limit === "number"){
+   sectionLimit = stations[i].limit;
+  }
  }
- return routeLimit;
+ return Math.min(maxLimitSpeed, sectionLimit);
 }
 
 function currentLimit(){return getSectionSpeedLimit();}
@@ -877,35 +877,35 @@ function initTrains(){
 function getTrainState(t, nowSec){
  let elapsed=(nowSec-t.departure+DAY)%DAY;
  if(elapsed<0 || elapsed>25000) return {active:false, km:-1, speed:0};
- 
+
  let currentT=0;
  for(let i=0; i<stations.length-1; i++){
   let startKm=stations[i].km;
   let endKm=stations[i+1].km;
   let dist=endKm - startKm;
-  
+
   let sName = stations[i].name;
   let isLongStop = (sName==="대전" || sName==="동대구" || sName==="익산" || sName==="광주송정" || sName==="전주" || sName==="순천" || sName==="밀양" || sName==="마산");
   let stopTime = (i===0)?0:(isLongStop?300:180);
-  
-  let a=1.0; 
-  let maxSpd = (currentRouteKey === "gyeongbu" && startKm >= 388.0) ? 270 : 300;
+
+  let a=1.0;
+  let maxSpd = Math.min(300, typeof stations[i].limit === "number" ? stations[i].limit : 300);
   let vPeak=Math.min(maxSpd, Math.sqrt(dist * a * 3600));
-  
+
   let accelTime=vPeak / a;
   let accelDist=0.5 * a * (accelTime * accelTime) / 3600;
   let decelTime=vPeak / a;
   let decelDist=0.5 * a * (decelTime * decelTime) / 3600;
-  
+
   let cruiseDist=Math.max(0, dist - accelDist - decelDist);
   let cruiseTime=cruiseDist / (vPeak / 3600);
-  
+
   let sectionTime=accelTime + cruiseTime + decelTime + stopTime;
-  
+
   if(elapsed >= currentT && elapsed < currentT + sectionTime){
    let relT=elapsed - currentT;
    let curSpd=0; let currentKm=startKm;
-   
+
    if(relT < accelTime){
     curSpd=relT * a;
     currentKm=startKm + 0.5 * a * (relT * relT) / 3600;
@@ -1035,17 +1035,27 @@ function updateTrack(){
 function render(){
  updateTrainTypeAndNo();
  const secLimit = getSectionSpeedLimit();
- $("speed").textContent=Math.round(speed);$("speedbar").style.width=Math.min(100,speed/secLimit*100)+"%";
- $("distance").textContent=formatDistance();$("station").textContent=currentStationName();
- const ni=nextStationIndex();$("next").textContent=ni<0?"종착역":stations[ni].name;
- $("notch").textContent=notchLabel;$("limit").textContent=secLimit + " km/h";
+ const ni = nextStationIndex();
+ const nextLimit = ni >= 0 && typeof stations[ni].limit === "number"
+  ? Math.min(maxLimitSpeed, stations[ni].limit)
+  : secLimit;
+ const distToNext = ni >= 0 ? stations[ni].km - distance : Infinity;
+ const warnSpeed = nextLimit < secLimit && distToNext <= 3;
+
+ $("speed").textContent=Math.round(speed);
+ $("speedbar").style.width=Math.min(100,speed/secLimit*100)+"%";
+ $("distance").textContent=formatDistance();
+ $("station").textContent=currentStationName();
+ $("next").textContent=ni<0?"종착역":stations[ni].name;
+ $("notch").textContent=notchLabel;
+ $("limit").textContent=secLimit + " km/h";
  $("targetSpeed").textContent=Math.round(targetSpeed)+" km/h";
- 
+
  if(isDieselTrain(userTrainType)){
   $("vcb").textContent=vcb?"ON":"OFF";
   $("pant").textContent=pantograph?"ON":"OFF";
   $("diesel").textContent=dieselEngine?"ON":"OFF";
-  
+
   let h = Math.floor(propaneSecLeft / 3600);
   let m = Math.floor((propaneSecLeft % 3600) / 60);
   let s = Math.floor(propaneSecLeft % 60);
@@ -1065,7 +1075,8 @@ function render(){
  $("overtake").textContent="추월 모드 "+(overtakeMode?"ON":"OFF");$("overtake").classList.toggle("active",overtakeMode);
  $("gapSetting").textContent=targetGap.toFixed(1)+" km";$("emergencyStatus").textContent=emergency?"작동":"해제";
  const over=speed>secLimit+1;$("overspeed").textContent=over?"초과":"정상";$("overspeed").className=over?"bad":"good";
- $("speedWarning").textContent="정상";$("speedWarning").className="good";
+ $("speedWarning").textContent=warnSpeed?`감속 필요 (${nextLimit} km/h)`:"정상";
+ $("speedWarning").className=warnSpeed?"warntext":"good";
  $("vigilance").textContent=warningStart!==null?"경고":"정상";$("vigilance").className=warningStart!==null?"bad":"good";
  const info=getAheadAhead();
  $("frontFront").textContent=info.front?info.front.id:"미검출";
@@ -1092,7 +1103,7 @@ function tick(now){
  const dt=Math.min((now-lastFrame)/1000,.1);lastFrame=now;
  syncClock();updateOtherTrains();
  const limit=getSectionSpeedLimit();targetSpeed=calculateTargetSpeed();
- 
+
  if(isDieselTrain(userTrainType) && (vcb || dieselEngine)){
   propaneSecLeft = Math.max(0, propaneSecLeft - dt);
   if(propaneSecLeft === 0){
@@ -1105,7 +1116,7 @@ function tick(now){
  let acceleration=0;
  if(emergency)acceleration=-5;
  else if(power>0){
-  if(checkPowerReady()&&direction!==0)acceleration=power*0.36; 
+  if(checkPowerReady()&&direction!==0)acceleration=power*0.36;
   else{power=0;notchLabel="N"}
  }else if(power<0)acceleration=power*0.36;
 
@@ -1120,8 +1131,14 @@ function tick(now){
   }
   if(speed>targetSpeed+1)acceleration=Math.min(acceleration,-1.8);
  }
- speed=Math.max(0,Math.min(limit,speed+acceleration*dt));
- if(speed>limit){speed=Math.max(limit,speed-1.8*dt);if(speed>limit+5&&!emergency)applyEmergency()}
+
+ if(speed > limit + 1 && !emergency){
+  acceleration = Math.min(acceleration, -1.8);
+ }
+
+ speed = Math.max(0, speed + acceleration * dt);
+ if(speed > limit + 5 && !emergency) applyEmergency();
+
  if(speed>.05&&direction!==0&&!arrived){distance+=direction*speed/3600*dt;distance=Math.max(0,Math.min(LEN,distance))}
  if(distance>=LEN&&direction===1&&!arrived){distance=LEN;speed=0;power=0;notchLabel="N";arrived=true;log(activeRoute.endName+" 도착")}
  if(distance<=0&&direction===-1){distance=0;speed=0}
@@ -1237,7 +1254,7 @@ document.addEventListener("keydown",e=>{
  if(e.code==="ArrowUp"||e.code==="ArrowDown"){e.preventDefault(); e.stopPropagation();}
  if(heldKeys.has(e.code))return;heldKeys.add(e.code);
  const k=e.key.toLowerCase();
- if(k==="f")setDirection(1);else if(k==="r")setDirection(-1);
+ if(k==="f")setDirection(1);else if(k==="r")setDirection
  else if(k==="o")toggleVCB();else if(k==="p")togglePantograph();
  else if(k==="i"&&isDieselTrain(userTrainType))toggleDiesel();
  else if(k==="c")setNotch("N");else if(k==="t")toggleOvertake();
@@ -1251,7 +1268,7 @@ document.addEventListener("keyup",e=>heldKeys.delete(e.code));
 window.addEventListener("blur",()=>heldKeys.clear());
 
 changeRoute("gyeongbu");
-log("시뮬레이터 시작 · 저장 및 불러오기 팝업 제거 완료");
+log("시뮬레이터 시작 · 역·구간 제한속도 반영 완료");
 requestAnimationFrame(tick);
 </script>
 </body>
