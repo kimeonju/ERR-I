@@ -42,6 +42,8 @@ th{color:var(--muted)}.scroll{overflow:auto;max-height:310px}
 .log{height:145px;overflow:auto;background:#080e16;border:1px solid var(--line);border-radius:8px;padding:8px;font:12px/1.6 monospace}
 .log div{border-bottom:1px solid #1b2838;padding:2px}
 hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+.signal-grid{display:grid;grid-template-columns:repeat(3,minmax(90px,130px));gap:8px;align-items:start}
+.signal-ats-col{display:flex;flex-direction:column;gap:8px}
 #timetable tr.running,#timetable tr.running td{color:#47e59b}
 #timetable tr.completed,#timetable tr.completed td{color:#ff6474}
 #timetable tr.pending,#timetable tr.pending td{color:#ffd166}
@@ -134,6 +136,18 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <button id="dieselButton" style="display:none;">I · 디젤엔진</button>
 <button id="coast">C · 타행</button><button id="eb" class="danger">비상제동</button><button id="release">Space · 제동 해제</button>
 </div>
+
+<h3>신호체계</h3>
+<div class="signal-grid">
+<button id="modeATC" class="active">ATC</button>
+<div class="signal-ats-col">
+<button id="modeATS">ATS</button>
+<button id="ackButton" class="warn">ACK</button>
+</div>
+<button id="modeATP">ATP</button>
+</div>
+<p class="muted" id="signalStatusText">현재 신호모드: ATC · ATS 경보 확인(ACK) 대기 상태 없음</p>
+
 <h3>역행 / 제동 노치</h3>
 <div class="row">
 <button data-notch="P1">P1</button><button data-notch="P2">P2</button><button data-notch="P3">P3</button><button data-notch="P4">P4</button><button data-notch="P5">P5</button><button data-notch="N">N</button>
@@ -222,6 +236,9 @@ let maxLimitSpeed = 330;
 let speed=0,distance=0,direction=0,power=0;
 let vcb=false, pantograph=false, dieselEngine=false;
 let propaneSecLeft = 72000;
+
+let signalMode = "ATC";
+let atsAckPending = false;
 
 let emergency=false,leftDoor=false,rightDoor=false,allowL=false,allowR=false;
 let turnout="직진",stationIndex=0,arrived=false;
@@ -553,6 +570,30 @@ function updateTrainTypeAndNo(){
  }
 }
 
+function setSignalMode(mode){
+ initAudio();
+ signalMode = mode;
+ if(mode === "ATS"){
+  atsAckPending = true;
+  log("신호모드 ATS 전환 · ACK 확인 대기");
+ } else {
+  atsAckPending = false;
+  log("신호모드 " + mode + " 전환");
+ }
+ render();
+}
+
+function pressACK(){
+ initAudio();
+ if(atsAckPending){
+  atsAckPending = false;
+  log("ATS 신호 경보 확인(ACK) 완료");
+ } else {
+  log("ACK 입력 확인 (대기 중인 ATS 경보 없음)");
+ }
+ render();
+}
+
 function saveGameData(){
  updateTrainTypeAndNo();
  const data = {
@@ -569,6 +610,8 @@ function saveGameData(){
   pantograph,
   dieselEngine,
   propaneSecLeft,
+  signalMode,
+  atsAckPending,
   emergency,
   leftDoor,
   rightDoor,
@@ -613,6 +656,8 @@ function loadGameData(){
   pantograph = data.pantograph;
   dieselEngine = data.dieselEngine || false;
   propaneSecLeft = data.propaneSecLeft !== undefined ? data.propaneSecLeft : 72000;
+  signalMode = data.signalMode || "ATC";
+  atsAckPending = Boolean(data.atsAckPending);
   emergency = data.emergency;
   leftDoor = data.leftDoor;
   rightDoor = data.rightDoor;
@@ -1042,6 +1087,16 @@ function render(){
  const distToNext = ni >= 0 ? stations[ni].km - distance : Infinity;
  const warnSpeed = nextLimit < secLimit && distToNext <= 3;
 
+ $("modeATC").classList.toggle("active", signalMode === "ATC");
+ $("modeATS").classList.toggle("active", signalMode === "ATS");
+ $("modeATP").classList.toggle("active", signalMode === "ATP");
+ $("ackButton").classList.toggle("active", !atsAckPending && signalMode === "ATS");
+ $("signalStatusText").textContent =
+  "현재 신호모드: " + signalMode + " · " +
+  (signalMode === "ATS"
+   ? (atsAckPending ? "ATS 경보 확인(ACK) 필요" : "ATS 경보 확인 완료")
+   : "ATS 경보 확인(ACK) 대기 상태 없음");
+
  $("speed").textContent=Math.round(speed);
  $("speedbar").style.width=Math.min(100,speed/secLimit*100)+"%";
  $("distance").textContent=formatDistance();
@@ -1230,6 +1285,10 @@ $("pantButton").addEventListener("click",togglePantograph);
 $("dieselButton").addEventListener("click",toggleDiesel);
 $("coast").addEventListener("click",()=>setNotch("N"));
 $("eb").addEventListener("click",applyEmergency);$("release").addEventListener("click",releaseBrake);
+$("modeATC").addEventListener("click",()=>setSignalMode("ATC"));
+$("modeATS").addEventListener("click",()=>setSignalMode("ATS"));
+$("modeATP").addEventListener("click",()=>setSignalMode("ATP"));
+$("ackButton").addEventListener("click",pressACK);
 $("turnL").addEventListener("click",()=>setTurnout("좌측"));
 $("turnS").addEventListener("click",()=>setTurnout("직진"));
 $("turnR").addEventListener("click",()=>setTurnout("우측"));
@@ -1254,7 +1313,7 @@ document.addEventListener("keydown",e=>{
  if(e.code==="ArrowUp"||e.code==="ArrowDown"){e.preventDefault(); e.stopPropagation();}
  if(heldKeys.has(e.code))return;heldKeys.add(e.code);
  const k=e.key.toLowerCase();
- if(k==="f")setDirection(1);else if(k==="r")setDirection
+ if(k==="f")setDirection(1);else if(k==="r")setDirection(-1);
  else if(k==="o")toggleVCB();else if(k==="p")togglePantograph();
  else if(k==="i"&&isDieselTrain(userTrainType))toggleDiesel();
  else if(k==="c")setNotch("N");else if(k==="t")toggleOvertake();
@@ -1268,7 +1327,7 @@ document.addEventListener("keyup",e=>heldKeys.delete(e.code));
 window.addEventListener("blur",()=>heldKeys.clear());
 
 changeRoute("gyeongbu");
-log("시뮬레이터 시작 · 역·구간 제한속도 반영 완료");
+log("시뮬레이터 시작 · 신호체계(ATC/ATS/ATP/ACK) 추가 완료");
 requestAnimationFrame(tick);
 </script>
 </body>
