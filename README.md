@@ -565,6 +565,7 @@ let activeRoute = routes[currentRouteKey];
 let LEN = activeRoute.len;
 let stations = activeRoute.stations;
 const signalStationPlatform = Object.freeze({ key: defaultStationTrackKeys["신호장"] });
+let lastAutoYardIndex = null;
 
 const trains = [];
 const heldKeys = new Set();
@@ -683,6 +684,27 @@ function currentStationName() {
 
 function nextStationIndex() {
   return stations.findIndex(s => s.km > distance + 0.02);
+}
+
+function getCurrentOrNextStopStationIndex() {
+  if (!stations.length) return 0;
+  if (speed <= 1.5) {
+    const stoppedIdx = stations.findIndex(st => Math.abs(distance - st.km) <= 0.04);
+    if (stoppedIdx >= 0) return stoppedIdx;
+  }
+  const ni = stations.findIndex(st => st.km > distance + 0.02);
+  if (ni >= 0) return ni;
+  return stations.length - 1;
+}
+
+function syncYardStationToCurrentOrNext() {
+  const select = $("yardStationSelect");
+  if (!select || !stations.length) return;
+  const targetIdx = getCurrentOrNextStopStationIndex();
+  if (targetIdx !== lastAutoYardIndex) {
+    lastAutoYardIndex = targetIdx;
+    select.value = String(targetIdx);
+  }
 }
 
 function updateTrainTypeAndNo() {
@@ -811,6 +833,7 @@ function loadGameData() {
     $("trackTerminals").innerHTML = `<span class="muted">${activeRoute.startName} 0 km</span><span class="muted">${activeRoute.endName} ${LEN} km</span>`;
     $("gapInput").value = targetGap;
 
+    lastAutoYardIndex = null;
     populateStartSelect();
     populateYardStationSelect();
     $("startKmInput").value = distance;
@@ -852,6 +875,7 @@ function applyStartPoint(km) {
   for (let i = 0; i < stations.length; i++) {
     if (stations[i].km <= distance) stationIndex = i;
   }
+  lastAutoYardIndex = null;
   $("startKmInput").value = km;
   log(`시작 지점 설정 · ${km.toFixed(1)} km (제한속도 ${getSectionSpeedLimit()} km/h)`);
   render();
@@ -874,6 +898,7 @@ function changeRoute(key) {
   for (let i = 0; i < stations.length; i++) {
     if (stations[i].km <= distance) stationIndex = i;
   }
+  lastAutoYardIndex = null;
 
   $("headerSub").textContent = `${activeRoute.name} (${activeRoute.startName} ~ ${activeRoute.endName}) · 기기 시각 연동 시뮬레이터`;
   $("trackTerminals").innerHTML = `<span class="muted">${activeRoute.startName} 0 km</span><span class="muted">${activeRoute.endName} ${LEN} km</span>`;
@@ -1206,10 +1231,11 @@ function populateYardStationSelect() {
   signalOption.value = "signal";
   signalOption.textContent = "신호장";
   sel.appendChild(signalOption);
-  const current = stations.findIndex(st => st.name === currentStationName());
+  const currentOrNextIdx = getCurrentOrNextStopStationIndex();
+  lastAutoYardIndex = currentOrNextIdx;
   sel.value = old === "signal"
     ? "signal"
-    : (old !== "" && Number(old) < stations.length ? old : String(Math.max(0, current)));
+    : String(currentOrNextIdx);
 }
 
 function updateStationTrackDiagram() {
@@ -1218,6 +1244,7 @@ function updateStationTrackDiagram() {
   const select = $("yardStationSelect");
   if (!diagram || !body || !select || !stations.length) return;
   if (select.options.length !== stations.length + 1) populateYardStationSelect();
+  if (select.value !== "signal") syncYardStationToCurrentOrNext();
 
   const st = getSelectedYardStation();
   const isSignal = st.isSignal;
@@ -1677,7 +1704,7 @@ window.addEventListener("blur", () => heldKeys.clear());
 changeRoute("gyeongbu");
 populateYardStationSelect();
 updateStationTrackDiagram();
-log("시뮬레이터 시작 · 점유 열차 표 색상 적용 완료");
+log("시뮬레이터 시작 · 표시 역 현재/다음 정차역 자동 연동 적용 완료");
 requestAnimationFrame(tick);
 </script>
 </body>
