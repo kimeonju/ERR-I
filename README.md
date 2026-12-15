@@ -69,14 +69,13 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 .track-symbol{display:inline-block;min-width:10px;text-align:center;color:#39d98a;text-shadow:0 0 5px #39d98a66}
 .track-symbol.own{color:#ffd43b;text-shadow:0 0 7px #ffd43b99}
 .track-symbol.other{color:#4da3ff;text-shadow:0 0 7px #4da3ff99}
-.track-symbol.platform{font-size:23px;border-bottom:5px solid currentColor;line-height:1.05;margin:0 3px 4px;padding:0 7px}
+.track-symbol.platform{font-size:23px;line-height:1.05;margin:0 3px 4px;padding:0 7px}
 .track-symbol.empty{color:#39d98a}
 .station-legend{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0;color:var(--muted)}
 .station-legend .legend-empty{color:#39d98a}
 .station-legend .legend-own{color:#ffd43b}
 .station-legend .legend-other{color:#4da3ff}
 .station-legend b{color:var(--text)}
-.platform-editor{margin-top:10px;padding:10px;background:#0d1520;border:1px solid var(--line);border-radius:9px}
 </style>
 </head>
 <body>
@@ -249,7 +248,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 
 <section class="panel s12">
 <div class="row between">
-<h2>역 구내 선로 배선도 · 도착 열차 배정</h2>
+<h2>역 구내 선로 배선도 · 도착 열차 배정 (고정)</h2>
 <div class="row">
 <label for="yardStationSelect" style="margin:0">표시 역</label>
 <select id="yardStationSelect"></select>
@@ -259,43 +258,9 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <span class="legend-empty">초록: 빈 | 선로</span>
 <span class="legend-own">노랑: 내가 점유한 | 하나</span>
 <span class="legend-other">파랑: 타 열차가 점유한 | 하나</span>
-<span>현재 선택 노선의 역별 승강장 구조로 표시합니다.</span>
+<span id="platformFixedBadge" class="badge">고정 배선 · 승강장 -개 · 일반선로 | -개</span>
 </div>
 <div id="stationTrackDiagram" class="station-layout" aria-label="역 구내 선로 배선도"></div>
-
-<div class="platform-editor">
-<div class="row between">
-<strong>노선 내 역별 승강장 구조 설정</strong>
-<span id="platformInfoBadge" class="badge">승강장 -개 · 일반선로 | -개</span>
-</div>
-<div class="g3" style="margin-top:8px">
-<div>
-<label for="platformPresetSelect">승강장 구조 키</label>
-<select id="platformPresetSelect">
-<option value="island_2">island_2</option>
-<option value="side_2">side_2</option>
-<option value="island_4">island_4</option>
-<option value="side_island_6">side_island_6</option>
-<option value="terminal_8">terminal_8</option>
-<option value="hsr_daejeon">hsr_daejeon</option>
-<option value="hsr_dongdaegu">hsr_dongdaegu</option>
-<option value="custom">직접 입력 (배선도 직접 그리기)</option>
-</select>
-</div>
-<div>
-<label for="platformPatternInput">키 이름 또는 직접 그릴 배선 (| 선로, - 승강장, ! 고속선)</label>
-<input id="platformPatternInput" type="text" placeholder="예: terminal_8 또는 -||-">
-</div>
-<div>
-<label>&nbsp;</label>
-<div class="row">
-<button id="applyStationPlatform" class="active" style="flex:1">이 역 승강장 적용</button>
-<button id="applyRoutePlatform" style="flex:1">노선 전체 적용</button>
-</div>
-</div>
-</div>
-</div>
-
 <p id="stationTrackStatus" class="muted">선택한 역 주변 1km 이내의 열차가 선로에 배정되어 이동 위치를 표시합니다.</p>
 <div class="scroll"><table><thead><tr><th>배정 순서</th><th>선로 위치</th><th>도착 열차</th><th>상태</th></tr></thead><tbody id="stationTrackTrains"></tbody></table></div>
 </section>
@@ -322,7 +287,7 @@ const PROPANE_MAX_SEC = 72000;
 const HIGH_SPEED_TYPES = new Set(["ERR", "KTX", "KTX-산천"]);
 const LONG_STOP_STATIONS = new Set(["대전", "동대구", "익산", "광주송정", "전주", "순천", "밀양", "마산"]);
 
-const PRESET_KEY_MAP = {
+const PRESET_KEY_MAP = Object.freeze({
   island_2: "| - |",
   side_2: "-||-",
   island_4: "| - || - |",
@@ -330,7 +295,7 @@ const PRESET_KEY_MAP = {
   terminal_8: "| - || - || - || - ||| - ||| - || - |",
   hsr_daejeon: "| - |! - !| - || - || - |! - !",
   hsr_dongdaegu: "| - || - |! - !! - !! - !| - || - || - |"
-};
+});
 
 function resolvePattern(val) {
   const s = String(val || "").trim();
@@ -341,16 +306,7 @@ function resolvePattern(val) {
   return drawn.trim() ? drawn : PRESET_KEY_MAP.island_4;
 }
 
-function matchKeyName(val) {
-  const s = String(val || "").trim();
-  if (Object.prototype.hasOwnProperty.call(PRESET_KEY_MAP, s)) return s;
-  for (const [k, pat] of Object.entries(PRESET_KEY_MAP)) {
-    if (pat === s) return k;
-  }
-  return "custom";
-}
-
-const defaultStationTrackKeys = {
+const defaultStationTrackKeys = Object.freeze({
   "서울": "terminal_8",
   "부산": "terminal_8",
   "부산센텀": "terminal_8",
@@ -358,7 +314,7 @@ const defaultStationTrackKeys = {
   "동대구": "hsr_dongdaegu",
   "기본": "island_4",
   "신호장": "||||"
-};
+});
 
 function defaultPlatformKeyFor(stationName) {
   return defaultStationTrackKeys[stationName] || defaultStationTrackKeys["기본"];
@@ -371,7 +327,7 @@ function makeStation(name, km, limit, arr, dep, platformKey) {
     limit,
     arr,
     dep,
-    platform: platformKey || defaultPlatformKeyFor(name)
+    platform: Object.freeze({ key: platformKey || defaultPlatformKeyFor(name) })
   };
 }
 
@@ -578,6 +534,11 @@ const routes = {
   }
 };
 
+for (const r of Object.values(routes)) {
+  Object.freeze(r.stations);
+  Object.freeze(r);
+}
+
 let userTrainType = "ERR";
 let userTrainNo = "001";
 let userTrainId = "ERR 001";
@@ -600,7 +561,7 @@ let currentRouteKey = "gyeongbu";
 let activeRoute = routes[currentRouteKey];
 let LEN = activeRoute.len;
 let stations = activeRoute.stations;
-let signalStationPlatform = defaultStationTrackKeys["신호장"];
+const signalStationPlatform = Object.freeze({ key: defaultStationTrackKeys["신호장"] });
 
 const trains = [];
 const heldKeys = new Set();
@@ -781,14 +742,6 @@ function pressACK() {
   render();
 }
 
-function serializeRoutePlatforms() {
-  const out = {};
-  for (const [k, r] of Object.entries(routes)) {
-    out[k] = r.stations.map(s => s.platform);
-  }
-  return out;
-}
-
 function saveGameData() {
   updateTrainTypeAndNo();
   const data = {
@@ -797,8 +750,6 @@ function saveGameData() {
     userTrainNo,
     userTrainId,
     currentRouteKey,
-    routePlatforms: serializeRoutePlatforms(),
-    signalStationPlatform,
     speed, distance, direction, power,
     vcb, pantograph, dieselEngine, propaneSecLeft,
     signalMode, atsAckPending,
@@ -807,7 +758,7 @@ function saveGameData() {
     overtakeMode, targetGap, notchLabel
   };
   localStorage.setItem("err_save_data", JSON.stringify(data));
-  log("게임 및 역별 승강장 구조가 저장되었습니다.");
+  log("게임 데이터가 저장되었습니다. (역 배선도는 고정 유지)");
 }
 
 function loadGameData() {
@@ -822,21 +773,6 @@ function loadGameData() {
     $("customTrainType").value = data.customTrainTypeVal || "";
     $("trainNoInput").value = data.userTrainNo || "001";
     updateTrainTypeAndNo();
-
-    if (data.routePlatforms && typeof data.routePlatforms === "object") {
-      for (const [k, platList] of Object.entries(data.routePlatforms)) {
-        if (routes[k] && Array.isArray(platList)) {
-          routes[k].stations.forEach((st, idx) => {
-            if (typeof platList[idx] === "string" && platList[idx].trim()) {
-              st.platform = platList[idx];
-            }
-          });
-        }
-      }
-    }
-    if (typeof data.signalStationPlatform === "string" && data.signalStationPlatform.trim()) {
-      signalStationPlatform = data.signalStationPlatform;
-    }
 
     if (data.currentRouteKey && routes[data.currentRouteKey]) {
       currentRouteKey = data.currentRouteKey;
@@ -879,10 +815,9 @@ function loadGameData() {
     updateTimetable();
     updateOtherTable();
     updateTrack();
-    syncPlatformEditorWithSelection();
     updateStationTrackDiagram();
     render();
-    log("저장된 게임을 불러왔습니다.");
+    log("저장된 게임을 불러왔습니다. (역 배선도는 고정 유지)");
   } catch (_) {
     log("저장된 데이터를 불러오는 중 오류가 발생했습니다.");
   }
@@ -942,7 +877,6 @@ function changeRoute(key) {
 
   populateStartSelect();
   populateYardStationSelect();
-  syncPlatformEditorWithSelection();
   initTrains();
   updateTimetable();
   updateOtherTable();
@@ -1247,53 +1181,11 @@ function getSelectedYardStation() {
   const select = $("yardStationSelect");
   const isSignal = select && select.value === "signal";
   if (isSignal) {
-    return { isSignal: true, idx: -1, name: "신호장", km: -1, platform: signalStationPlatform };
+    return { isSignal: true, idx: -1, name: "신호장", km: -1, platformKey: signalStationPlatform.key };
   }
   const idx = Math.max(0, Math.min(stations.length - 1, Number(select ? select.value : 0) || 0));
   const st = stations[idx];
-  return { isSignal: false, idx, name: st.name, km: st.km, platform: st.platform || defaultPlatformKeyFor(st.name) };
-}
-
-function updatePlatformBadge(rawVal) {
-  const pattern = resolvePattern(rawVal);
-  const platCount = (pattern.match(/-/g) || []).length;
-  const railCount = (pattern.match(/\|/g) || []).length;
-  const keyName = matchKeyName(rawVal);
-  $("platformInfoBadge").textContent = `${keyName === "custom" ? "직접 배선" : keyName} · 승강장 ${platCount}개 · 일반선로 | ${railCount}개`;
-}
-
-function syncPlatformEditorWithSelection() {
-  const cur = getSelectedYardStation();
-  $("platformPatternInput").value = cur.platform;
-  $("platformPresetSelect").value = matchKeyName(cur.platform);
-  updatePlatformBadge(cur.platform);
-}
-
-function applyPlatformToCurrentStation() {
-  initAudio();
-  const cur = getSelectedYardStation();
-  const raw = String($("platformPatternInput").value || "").trim() || defaultPlatformKeyFor(cur.name);
-  if (cur.isSignal) {
-    signalStationPlatform = raw;
-  } else {
-    stations[cur.idx].platform = raw;
-  }
-  $("platformPatternInput").value = raw;
-  $("platformPresetSelect").value = matchKeyName(raw);
-  updatePlatformBadge(raw);
-  updateStationTrackDiagram();
-  log(`${activeRoute.name} · ${cur.name} 승강장 설정: ${raw} (${resolvePattern(raw)})`);
-}
-
-function applyPlatformToWholeRoute() {
-  initAudio();
-  const raw = String($("platformPatternInput").value || "").trim() || defaultStationTrackKeys["기본"];
-  stations.forEach(st => { st.platform = raw; });
-  $("platformPatternInput").value = raw;
-  $("platformPresetSelect").value = matchKeyName(raw);
-  updatePlatformBadge(raw);
-  updateStationTrackDiagram();
-  log(`${activeRoute.name} 전체 ${stations.length}개 역 승강장 일괄 적용: ${raw} (${resolvePattern(raw)})`);
+  return { isSignal: false, idx, name: st.name, km: st.km, platformKey: st.platform.key };
 }
 
 function populateYardStationSelect() {
@@ -1326,7 +1218,7 @@ function updateStationTrackDiagram() {
 
   const st = getSelectedYardStation();
   const isSignal = st.isSignal;
-  const pattern = resolvePattern(st.platform);
+  const pattern = resolvePattern(st.platformKey);
   const now = deviceSeconds();
   const nearby = [];
 
@@ -1356,6 +1248,8 @@ function updateStationTrackDiagram() {
   const capacity = railCount;
   const assigned = nearby.slice(0, capacity);
 
+  $("platformFixedBadge").textContent = `고정 배선 (${st.platformKey}) · 승강장 ${platformCount}개 · 일반선로 | ${railCount}개`;
+
   diagram.innerHTML = "";
   const patternRow = document.createElement("div");
   patternRow.className = "track-pattern";
@@ -1368,13 +1262,13 @@ function updateStationTrackDiagram() {
     span.textContent = ch === " " ? "\u00a0" : ch;
     if (ch === "-") {
       span.classList.add("platform");
-      span.title = `홈 ${++platformIndex}`;
+      span.title = `홈 ${++platformIndex} (고정)`;
     } else if (ch === "|") {
       span.classList.add("empty");
-      span.title = "일반선로 · 비어 있음";
+      span.title = "일반선로 · 비어 있음 (고정)";
     } else if (ch === "!") {
       span.classList.add("empty");
-      span.title = "고속선 선로 · 비어 있음";
+      span.title = "고속선 선로 · 비어 있음 (고정)";
     } else {
       span.style.visibility = "hidden";
     }
@@ -1411,7 +1305,7 @@ function updateStationTrackDiagram() {
   }
 
   $("stationTrackStatus").textContent =
-    `${activeRoute.name} · ${st.name} (${st.platform}) · 승강장 ${platformCount}개 · 일반선로 | ${railCount}개 · 최대 진입 가능 열차 ${capacity}대 · 반경 1km 내 열차 ${nearby.length}편 · 실제 배정 ${assigned.length}대${isSignal ? " · 신호장 선택 상태" : ""}`;
+    `${activeRoute.name} · ${st.name} (${st.platformKey}) · 승강장 ${platformCount}개 · 일반선로 | ${railCount}개 · 최대 진입 가능 열차 ${capacity}대 · 반경 1km 내 열차 ${nearby.length}편 · 실제 배정 ${assigned.length}대${isSignal ? " · 신호장 선택 상태" : ""}`;
 }
 
 function updateTrack() {
@@ -1732,24 +1626,7 @@ $("setGap").addEventListener("click", () => {
   }
 });
 $("baseTrain").addEventListener("change", () => { render(); updateTrack(); });
-$("yardStationSelect").addEventListener("change", () => {
-  syncPlatformEditorWithSelection();
-  updateStationTrackDiagram();
-});
-$("platformPresetSelect").addEventListener("change", e => {
-  const val = e.target.value;
-  if (val !== "custom") {
-    $("platformPatternInput").value = val;
-    updatePlatformBadge(val);
-  }
-});
-$("platformPatternInput").addEventListener("input", e => {
-  const val = e.target.value;
-  $("platformPresetSelect").value = matchKeyName(val);
-  updatePlatformBadge(val);
-});
-$("applyStationPlatform").addEventListener("click", applyPlatformToCurrentStation);
-$("applyRoutePlatform").addEventListener("click", applyPlatformToWholeRoute);
+$("yardStationSelect").addEventListener("change", updateStationTrackDiagram);
 
 document.querySelectorAll("[data-notch]").forEach(b => {
   b.addEventListener("click", () => setNotch(b.dataset.notch));
@@ -1795,9 +1672,8 @@ window.addEventListener("blur", () => heldKeys.clear());
 
 changeRoute("gyeongbu");
 populateYardStationSelect();
-syncPlatformEditorWithSelection();
 updateStationTrackDiagram();
-log("시뮬레이터 시작 · 키 이름 기반 및 직접 배선도 그리기 적용 완료");
+log("시뮬레이터 시작 · 역 배선도 변경 불가 고정 적용 완료");
 requestAnimationFrame(tick);
 </script>
 </body>
