@@ -293,11 +293,14 @@ const LONG_STOP_STATIONS = new Set(["대전", "동대구", "익산", "광주송�
 const PRESET_KEY_MAP = Object.freeze({
   island_2: "| - |",
   side_2: "-||-",
-  island_4: "| - || - |",
+  island_4: "| - || - |", 
   side_island_6: "| - || - || - |",
-  terminal_8: "| - || - || - || - ||| - ||| - || - |",
-  hsr_daejeon: "| - |! - !| - || - || - |! - !",
-  hsr_dongdaegu: "| - || - |! - !! - !! - !| - || - || - |"
+  pass_islnd_4: " - |||| - ",
+  pass_island_6: "| - |||| - |",
+  terminal_8: "| - || - || - ||| - ||| - || - || - |",
+  hsr_daejeon: "| - || - || - || - || - |",
+  hsr_daegu: "| - || - || - || - || - |", 
+  hsr_dongdaegu: "| - || - || - || - || - || - || - |"
 });
 
 function resolvePattern(val) {
@@ -375,9 +378,9 @@ const routes = {
       makeStation("영등포",9.1,170,5*3600+20*60,5*3600+22*60,"island_4"),
       makeStation("광명",17.7,330,5*3600+32*60,5*3600+35*60,"island_4"),
       makeStation("오송",132.6,330,6*3600+18*60,6*3600+21*60,"side_island_6"),
-      makeStation("공주",164.8,330,6*3600+32*60,6*3600+35*60,"island_2"),
+      makeStation("공주",164.8,330,6*3600+32*60,6*3600+35*60,"pass_island_6"),
       makeStation("익산",208.6,330,6*3600+51*60,6*3600+56*60,"side_island_6"),
-      makeStation("정읍",254.0,330,7*3600+15*60,7*3600+18*60,"island_2"),
+      makeStation("정읍",254.0,330,7*3600+15*60,7*3600+18*60,"pass_island_4"),
       makeStation("광주송정",307.0,330,7*3600+38*60,7*3600+43*60,"side_island_6"),
       makeStation("나주",326.0,330,7*3600+53*60,7*3600+56*60,"island_2"),
       makeStation("목포",373.8,330,8*3600+18*60,8*3600+48*60,"island_4")
