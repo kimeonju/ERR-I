@@ -62,6 +62,9 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 #otherTrains tr.completed,#otherTrains tr.completed td{color:#ff6474}
 #timetable tr.pending,#timetable tr.pending td,
 #otherTrains tr.pending,#otherTrains tr.pending td{color:#ffd166}
+#stationTrackTrains tr.own,#stationTrackTrains tr.own td{color:#ffd166}
+#stationTrackTrains tr.other,#stationTrackTrains tr.other td{color:#ff6474}
+#stationTrackTrains tr.empty,#stationTrackTrains tr.empty td{color:#47e59b}
 @media(max-width:850px){.s8,.s6,.s4{grid-column:span 12}.big{font-size:36px}}
 
 .station-layout{display:flex;flex-direction:column;gap:8px;overflow-x:auto;padding:14px 12px;background:#0b1420;border:1px solid var(--line);border-radius:9px;min-height:90px}
@@ -1291,6 +1294,7 @@ function updateStationTrackDiagram() {
   for (let i = 0; i < capacity; i++) {
     const train = assigned[i] || null;
     const row = document.createElement("tr");
+    row.className = train ? (train.kind === "own" ? "own" : "other") : "empty";
     [
       `일반선로 | ${i + 1}`,
       train ? `${train.delta.toFixed(2)} km · ${train.delta < 0 ? "역 전방" : "역 후방"}` : "-",
@@ -1673,7 +1677,7 @@ window.addEventListener("blur", () => heldKeys.clear());
 changeRoute("gyeongbu");
 populateYardStationSelect();
 updateStationTrackDiagram();
-log("시뮬레이터 시작 · 역 배선도 변경 불가 고정 적용 완료");
+log("시뮬레이터 시작 · 점유 열차 표 색상 적용 완료");
 requestAnimationFrame(tick);
 </script>
 </body>
