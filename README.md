@@ -101,7 +101,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <option value="yangyang">양양선 (서울 ~ 낙산사)</option>
 <option value="sokcho">속초선 (서울 ~ 속초)</option>
 <option value="gangneung">강릉선 (서울 ~ 강릉)</option>
-<option value="jungang">중앙선 (서울 ~ 안동)</option>
+<option value="jungang">중앙선 (서울 ~ 영천)</option>
 <option value="nambu_naeryuk">남부내륙선 (서울 ~ 거제)</option>
 </select>
 </div>
@@ -450,7 +450,7 @@ const routes = {
  jungang: {
   name: "중앙선",
   startName: "서울",
-  endName: "안동",
+  endName: "영천",
   len: 305.9,
   startHour: 5,
   startMinute: 5,
