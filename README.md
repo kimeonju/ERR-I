@@ -451,7 +451,7 @@ const routes = {
   name: "중앙선",
   startName: "서울",
   endName: "안동",
-  len: 219.4,
+  len: 305.9,
   startHour: 5,
   startMinute: 5,
   stations: [
