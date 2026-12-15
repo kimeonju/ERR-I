@@ -270,21 +270,21 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 </div>
 <div class="g3" style="margin-top:8px">
 <div>
-<label for="platformPresetSelect">승강장 구조 프리셋</label>
+<label for="platformPresetSelect">승강장 구조 키</label>
 <select id="platformPresetSelect">
-<option value="island_2">섬식 승강장 (| - |)</option>
-<option value="side_2">상대식 승강장 (-||-)</option>
-<option value="island_4">2면 4선 섬식 (| - || - |)</option>
-<option value="side_island_6">상대+섬식 6선 (| - || - || - |)</option>
-<option value="terminal_8">두단/터미널 8선 (| - || - || - || - ||| - ||| - || - |)</option>
-<option value="hsr_daejeon">대전형 혼합선 (| - |! - !| - || - || - |! - !)</option>
-<option value="hsr_dongdaegu">동대구형 혼합선 (| - || - |! - !! - !! - !| - || - || - |)</option>
-<option value="custom">직접 입력 (|, -, !, 공백)</option>
+<option value="island_2">island_2</option>
+<option value="side_2">side_2</option>
+<option value="island_4">island_4</option>
+<option value="side_island_6">side_island_6</option>
+<option value="terminal_8">terminal_8</option>
+<option value="hsr_daejeon">hsr_daejeon</option>
+<option value="hsr_dongdaegu">hsr_dongdaegu</option>
+<option value="custom">직접 입력 (배선도 직접 그리기)</option>
 </select>
 </div>
 <div>
-<label for="platformPatternInput">배선 기호 (| 선로, - 승강장, ! 고속선)</label>
-<input id="platformPatternInput" type="text" placeholder="예: -||-">
+<label for="platformPatternInput">키 이름 또는 직접 그릴 배선 (| 선로, - 승강장, ! 고속선)</label>
+<input id="platformPatternInput" type="text" placeholder="예: terminal_8 또는 -||-">
 </div>
 <div>
 <label>&nbsp;</label>
@@ -322,7 +322,7 @@ const PROPANE_MAX_SEC = 72000;
 const HIGH_SPEED_TYPES = new Set(["ERR", "KTX", "KTX-산천"]);
 const LONG_STOP_STATIONS = new Set(["대전", "동대구", "익산", "광주송정", "전주", "순천", "밀양", "마산"]);
 
-const PLATFORM_PRESETS = {
+const PRESET_KEY_MAP = {
   island_2: "| - |",
   side_2: "-||-",
   island_4: "| - || - |",
@@ -332,28 +332,46 @@ const PLATFORM_PRESETS = {
   hsr_dongdaegu: "| - || - |! - !! - !! - !| - || - || - |"
 };
 
-const defaultStationTrackPatterns = {
-  "서울": PLATFORM_PRESETS.terminal_8,
-  "부산": PLATFORM_PRESETS.terminal_8,
-  "부산센텀": PLATFORM_PRESETS.terminal_8,
-  "대전": PLATFORM_PRESETS.hsr_daejeon,
-  "동대구": PLATFORM_PRESETS.hsr_dongdaegu,
-  "기본": PLATFORM_PRESETS.island_4,
+function resolvePattern(val) {
+  const s = String(val || "").trim();
+  if (Object.prototype.hasOwnProperty.call(PRESET_KEY_MAP, s)) {
+    return PRESET_KEY_MAP[s];
+  }
+  const drawn = s.replace(/[^|\-! ]/g, "");
+  return drawn.trim() ? drawn : PRESET_KEY_MAP.island_4;
+}
+
+function matchKeyName(val) {
+  const s = String(val || "").trim();
+  if (Object.prototype.hasOwnProperty.call(PRESET_KEY_MAP, s)) return s;
+  for (const [k, pat] of Object.entries(PRESET_KEY_MAP)) {
+    if (pat === s) return k;
+  }
+  return "custom";
+}
+
+const defaultStationTrackKeys = {
+  "서울": "terminal_8",
+  "부산": "terminal_8",
+  "부산센텀": "terminal_8",
+  "대전": "hsr_daejeon",
+  "동대구": "hsr_dongdaegu",
+  "기본": "island_4",
   "신호장": "||||"
 };
 
-function defaultPlatformFor(stationName) {
-  return defaultStationTrackPatterns[stationName] || defaultStationTrackPatterns["기본"];
+function defaultPlatformKeyFor(stationName) {
+  return defaultStationTrackKeys[stationName] || defaultStationTrackKeys["기본"];
 }
 
-function makeStation(name, km, limit, arr, dep, platform) {
+function makeStation(name, km, limit, arr, dep, platformKey) {
   return {
     name,
     km,
     limit,
     arr,
     dep,
-    platform: platform || defaultPlatformFor(name)
+    platform: platformKey || defaultPlatformKeyFor(name)
   };
 }
 
@@ -361,200 +379,200 @@ const routes = {
   gyeongbu: {
     name: "경부선", startName: "서울", endName: "부산센텀", len: 442.2, startHour: 5, startMinute: 0,
     stations: [
-      makeStation("서울",0,220,4*3600+50*60,5*3600,PLATFORM_PRESETS.terminal_8),
-      makeStation("영등포",9.1,220,5*3600+8*60,5*3600+10*60,PLATFORM_PRESETS.island_4),
-      makeStation("안양",23.9,330,5*3600+20*60,5*3600+22*60,PLATFORM_PRESETS.island_4),
-      makeStation("수원",41.5,330,5*3600+34*60,5*3600+37*60,PLATFORM_PRESETS.side_island_6),
-      makeStation("오산",55.0,330,5*3600+47*60,5*3600+49*60,PLATFORM_PRESETS.island_4),
-      makeStation("평택",75.0,330,6*3600+2*60,6*3600+4*60,PLATFORM_PRESETS.island_4),
-      makeStation("천안",96.6,330,6*3600+18*60,6*3600+21*60,PLATFORM_PRESETS.side_island_6),
-      makeStation("대전",166.3,330,7*3600+0*60,7*3600+5*60,PLATFORM_PRESETS.hsr_daejeon),
-      makeStation("옥천",181.4,330,7*3600+16*60,7*3600+18*60,PLATFORM_PRESETS.island_4),
-      makeStation("영동",211.6,330,7*3600+38*60,7*3600+40*60,PLATFORM_PRESETS.island_4),
-      makeStation("황간",226.2,330,7*3600+50*60,7*3600+52*60,PLATFORM_PRESETS.island_4),
-      makeStation("추풍령",234.7,330,7*3600+58*60,8*3600+0*60,PLATFORM_PRESETS.island_4),
-      makeStation("김천",253.8,330,8*3600+13*60,8*3600+15*60,PLATFORM_PRESETS.island_4),
-      makeStation("구미",276.7,330,8*3600+30*60,8*3600+33*60,PLATFORM_PRESETS.island_4),
-      makeStation("왜관",296.7,330,8*3600+47*60,8*3600+49*60,PLATFORM_PRESETS.island_4),
-      makeStation("신동",306.3,330,8*3600+55*60,8*3600+57*60,PLATFORM_PRESETS.island_4),
-      makeStation("대구",323.1,330,9*3600+9*60,9*3600+11*60,PLATFORM_PRESETS.island_4),
-      makeStation("동대구",326.3,330,9*3600+15*60,9*3600+20*60,PLATFORM_PRESETS.hsr_dongdaegu),
-      makeStation("하양",340.3,330,9*3600+30*60,9*3600+32*60,PLATFORM_PRESETS.island_4),
-      makeStation("영천",359.3,330,9*3600+45*60,9*3600+47*60,PLATFORM_PRESETS.island_4),
-      makeStation("아화",374.0,330,9*3600+57*60,9*3600+59*60,PLATFORM_PRESETS.island_4),
-      makeStation("경주",388.0,270,10*3600+10*60,10*3600+13*60,PLATFORM_PRESETS.side_island_6),
-      makeStation("북울산",409.0,270,10*3600+28*60,10*3600+30*60,PLATFORM_PRESETS.island_4),
-      makeStation("울산시내(태화강)",418.7,270,10*3600+38*60,10*3600+41*60,PLATFORM_PRESETS.island_4),
-      makeStation("신해운대",435.0,270,10*3600+53*60,10*3600+55*60,PLATFORM_PRESETS.island_4),
-      makeStation("부산센텀",442.2,270,11*3600+0*60,11*3600+30*60,PLATFORM_PRESETS.terminal_8)
+      makeStation("서울",0,220,4*3600+50*60,5*3600,"terminal_8"),
+      makeStation("영등포",9.1,220,5*3600+8*60,5*3600+10*60,"island_4"),
+      makeStation("안양",23.9,330,5*3600+20*60,5*3600+22*60,"island_4"),
+      makeStation("수원",41.5,330,5*3600+34*60,5*3600+37*60,"side_island_6"),
+      makeStation("오산",55.0,330,5*3600+47*60,5*3600+49*60,"island_4"),
+      makeStation("평택",75.0,330,6*3600+2*60,6*3600+4*60,"island_4"),
+      makeStation("천안",96.6,330,6*3600+18*60,6*3600+21*60,"side_island_6"),
+      makeStation("대전",166.3,330,7*3600+0*60,7*3600+5*60,"hsr_daejeon"),
+      makeStation("옥천",181.4,330,7*3600+16*60,7*3600+18*60,"island_4"),
+      makeStation("영동",211.6,330,7*3600+38*60,7*3600+40*60,"island_4"),
+      makeStation("황간",226.2,330,7*3600+50*60,7*3600+52*60,"island_4"),
+      makeStation("추풍령",234.7,330,7*3600+58*60,8*3600+0*60,"island_4"),
+      makeStation("김천",253.8,330,8*3600+13*60,8*3600+15*60,"island_4"),
+      makeStation("구미",276.7,330,8*3600+30*60,8*3600+33*60,"island_4"),
+      makeStation("왜관",296.7,330,8*3600+47*60,8*3600+49*60,"island_4"),
+      makeStation("신동",306.3,330,8*3600+55*60,8*3600+57*60,"island_4"),
+      makeStation("대구",323.1,330,9*3600+9*60,9*3600+11*60,"island_4"),
+      makeStation("동대구",326.3,330,9*3600+15*60,9*3600+20*60,"hsr_dongdaegu"),
+      makeStation("하양",340.3,330,9*3600+30*60,9*3600+32*60,"island_4"),
+      makeStation("영천",359.3,330,9*3600+45*60,9*3600+47*60,"island_4"),
+      makeStation("아화",374.0,330,9*3600+57*60,9*3600+59*60,"island_4"),
+      makeStation("경주",388.0,270,10*3600+10*60,10*3600+13*60,"side_island_6"),
+      makeStation("북울산",409.0,270,10*3600+28*60,10*3600+30*60,"island_4"),
+      makeStation("울산시내(태화강)",418.7,270,10*3600+38*60,10*3600+41*60,"island_4"),
+      makeStation("신해운대",435.0,270,10*3600+53*60,10*3600+55*60,"island_4"),
+      makeStation("부산센텀",442.2,270,11*3600+0*60,11*3600+30*60,"terminal_8")
     ],
     majorMarks: [{n:"서울",k:0},{n:"수원",k:41.5},{n:"대전",k:166.3},{n:"동대구",k:326.3},{n:"경주",k:388.0},{n:"부산센텀",k:442.2}]
   },
   honam: {
     name: "호남선", startName: "서울", endName: "목포", len: 373.8, startHour: 5, startMinute: 10,
     stations: [
-      makeStation("서울",0,170,"",5*3600+15*60,PLATFORM_PRESETS.terminal_8),
-      makeStation("용산",3.2,170,5*3600+20*60,5*3600+22*60,PLATFORM_PRESETS.side_island_6),
-      makeStation("영등포",9.1,170,5*3600+20*60,5*3600+22*60,PLATFORM_PRESETS.island_4),
-      makeStation("광명",17.7,330,5*3600+32*60,5*3600+35*60,PLATFORM_PRESETS.island_4),
-      makeStation("오송",132.6,330,6*3600+18*60,6*3600+21*60,PLATFORM_PRESETS.side_island_6),
-      makeStation("공주",164.8,330,6*3600+32*60,6*3600+35*60,PLATFORM_PRESETS.island_2),
-      makeStation("익산",208.6,330,6*3600+51*60,6*3600+56*60,PLATFORM_PRESETS.side_island_6),
-      makeStation("정읍",254.0,330,7*3600+15*60,7*3600+18*60,PLATFORM_PRESETS.island_2),
-      makeStation("광주송정",307.0,330,7*3600+38*60,7*3600+43*60,PLATFORM_PRESETS.side_island_6),
-      makeStation("나주",326.0,330,7*3600+53*60,7*3600+56*60,PLATFORM_PRESETS.island_2),
-      makeStation("목포",373.8,330,8*3600+18*60,8*3600+48*60,PLATFORM_PRESETS.island_4)
+      makeStation("서울",0,170,"",5*3600+15*60,"terminal_8"),
+      makeStation("용산",3.2,170,5*3600+20*60,5*3600+22*60,"side_island_6"),
+      makeStation("영등포",9.1,170,5*3600+20*60,5*3600+22*60,"island_4"),
+      makeStation("광명",17.7,330,5*3600+32*60,5*3600+35*60,"island_4"),
+      makeStation("오송",132.6,330,6*3600+18*60,6*3600+21*60,"side_island_6"),
+      makeStation("공주",164.8,330,6*3600+32*60,6*3600+35*60,"island_2"),
+      makeStation("익산",208.6,330,6*3600+51*60,6*3600+56*60,"side_island_6"),
+      makeStation("정읍",254.0,330,7*3600+15*60,7*3600+18*60,"island_2"),
+      makeStation("광주송정",307.0,330,7*3600+38*60,7*3600+43*60,"side_island_6"),
+      makeStation("나주",326.0,330,7*3600+53*60,7*3600+56*60,"island_2"),
+      makeStation("목포",373.8,330,8*3600+18*60,8*3600+48*60,"island_4")
     ],
     majorMarks: [{n:"서울",k:0},{n:"광명",k:17.7},{n:"오송",k:132.6},{n:"익산",k:208.6},{n:"광주송정",k:307.0},{n:"목포",k:373.8}]
   },
   jeolla: {
     name: "전라선", startName: "서울", endName: "여수엑스포", len: 389.0, startHour: 5, startMinute: 15,
     stations: [
-      makeStation("서울",0,170,"",5*3600+15*60,PLATFORM_PRESETS.terminal_8),
-      makeStation("용산",3.2,170,5*3600+20*60,5*3600+22*60,PLATFORM_PRESETS.side_island_6),
-      makeStation("영등포",9.1,170,5*3600+20*60,5*3600+22*60,PLATFORM_PRESETS.island_4),
-      makeStation("광명",17.7,330,5*3600+32*60,5*3600+35*60,PLATFORM_PRESETS.island_4),
-      makeStation("오송",132.6,330,6*3600+23*60,6*3600+26*60,PLATFORM_PRESETS.side_island_6),
-      makeStation("익산",208.6,330,6*3600+56*60,7*3600+1*60,PLATFORM_PRESETS.side_island_6),
-      makeStation("전주",234.1,330,7*3600+15*60,7*3600+20*60,PLATFORM_PRESETS.island_4),
-      makeStation("남원",288.1,330,7*3600+47*60,7*3600+50*60,PLATFORM_PRESETS.island_2),
-      makeStation("곡성",305.7,330,8*3600+0*60,8*3600+3*60,PLATFORM_PRESETS.island_2),
-      makeStation("순천",338.9,330,8*3600+22*60,8*3600+27*60,PLATFORM_PRESETS.island_4),
-      makeStation("여천",377.9,330,8*3600+47*60,8*3600+50*60,PLATFORM_PRESETS.island_2),
-      makeStation("여수엑스포",389.0,330,9*3600+0*60,9*3600+30*60,PLATFORM_PRESETS.island_4)
+      makeStation("서울",0,170,"",5*3600+15*60,"terminal_8"),
+      makeStation("용산",3.2,170,5*3600+20*60,5*3600+22*60,"side_island_6"),
+      makeStation("영등포",9.1,170,5*3600+20*60,5*3600+22*60,"island_4"),
+      makeStation("광명",17.7,330,5*3600+32*60,5*3600+35*60,"island_4"),
+      makeStation("오송",132.6,330,6*3600+23*60,6*3600+26*60,"side_island_6"),
+      makeStation("익산",208.6,330,6*3600+56*60,7*3600+1*60,"side_island_6"),
+      makeStation("전주",234.1,330,7*3600+15*60,7*3600+20*60,"island_4"),
+      makeStation("남원",288.1,330,7*3600+47*60,7*3600+50*60,"island_2"),
+      makeStation("곡성",305.7,330,8*3600+0*60,8*3600+3*60,"island_2"),
+      makeStation("순천",338.9,330,8*3600+22*60,8*3600+27*60,"island_4"),
+      makeStation("여천",377.9,330,8*3600+47*60,8*3600+50*60,"island_2"),
+      makeStation("여수엑스포",389.0,330,9*3600+0*60,9*3600+30*60,"island_4")
     ],
     majorMarks: [{n:"서울",k:0},{n:"용산",k:3.2},{n:"오송",k:132.6},{n:"익산",k:208.6},{n:"전주",k:234.1},{n:"순천",k:338.9},{n:"여수엑스포",k:389.0}]
   },
   gyeongjeon: {
     name: "경전선", startName: "서울", endName: "진주", len: 452.0, startHour: 5, startMinute: 20,
     stations: [
-      makeStation("서울",0,170,"",5*3600+20*60,PLATFORM_PRESETS.terminal_8),
-      makeStation("광명",17,330,5*3600+37*60,5*3600+40*60,PLATFORM_PRESETS.island_4),
-      makeStation("천안아산",96.5,330,6*3600+10*60,6*3600+13*60,PLATFORM_PRESETS.side_island_6),
-      makeStation("오송",131.5,330,6*3600+30*60,6*3600+33*60,PLATFORM_PRESETS.side_island_6),
-      makeStation("대전",166.3,330,6*3600+50*60,6*3600+55*60,PLATFORM_PRESETS.hsr_daejeon),
-      makeStation("동대구",293.1,330,7*3600+40*60,7*3600+45*60,PLATFORM_PRESETS.hsr_dongdaegu),
-      makeStation("밀양",381.6,330,8*3600+23*60,8*3600+28*60,PLATFORM_PRESETS.island_4),
-      makeStation("창원중앙",417.2,330,8*3600+50*60,8*3600+53*60,PLATFORM_PRESETS.island_2),
-      makeStation("창원",420.8,330,8*3600+56*60,8*3600+59*60,PLATFORM_PRESETS.island_2),
-      makeStation("마산",426.4,330,9*3600+8*60,9*3600+13*60,PLATFORM_PRESETS.island_4),
-      makeStation("진주",452.0,330,9*3600+32*60,10*3600,PLATFORM_PRESETS.island_4)
+      makeStation("서울",0,170,"",5*3600+20*60,"terminal_8"),
+      makeStation("광명",17,330,5*3600+37*60,5*3600+40*60,"island_4"),
+      makeStation("천안아산",96.5,330,6*3600+10*60,6*3600+13*60,"side_island_6"),
+      makeStation("오송",131.5,330,6*3600+30*60,6*3600+33*60,"side_island_6"),
+      makeStation("대전",166.3,330,6*3600+50*60,6*3600+55*60,"hsr_daejeon"),
+      makeStation("동대구",293.1,330,7*3600+40*60,7*3600+45*60,"hsr_dongdaegu"),
+      makeStation("밀양",381.6,330,8*3600+23*60,8*3600+28*60,"island_4"),
+      makeStation("창원중앙",417.2,330,8*3600+50*60,8*3600+53*60,"island_2"),
+      makeStation("창원",420.8,330,8*3600+56*60,8*3600+59*60,"island_2"),
+      makeStation("마산",426.4,330,9*3600+8*60,9*3600+13*60,"island_4"),
+      makeStation("진주",452.0,330,9*3600+32*60,10*3600,"island_4")
     ],
     majorMarks: [{n:"서울",k:0},{n:"대전",k:166.3},{n:"동대구",k:293.1},{n:"밀양",k:381.6},{n:"마산",k:426.4},{n:"진주",k:452.0}]
   },
   donghae: {
     name: "동해선", startName: "서울", endName: "포항", len: 365.0, startHour: 5, startMinute: 25,
     stations: [
-      makeStation("서울",0,330,"",5*3600+25*60,PLATFORM_PRESETS.terminal_8),
-      makeStation("광명",17,330,5*3600+42*60,5*3600+45*60,PLATFORM_PRESETS.island_4),
-      makeStation("천안아산",96.5,330,6*3600+15*60,6*3600+18*60,PLATFORM_PRESETS.side_island_6),
-      makeStation("오송",131.5,330,6*3600+35*60,6*3600+38*60,PLATFORM_PRESETS.side_island_6),
-      makeStation("대전",166.3,330,6*3600+55*60,7*3600+0*60,PLATFORM_PRESETS.hsr_daejeon),
-      makeStation("동대구",293.1,330,7*3600+45*60,7*3600+50*60,PLATFORM_PRESETS.hsr_dongdaegu),
-      makeStation("서경주",342.3,330,8*3600+20*60,8*3600+23*60,PLATFORM_PRESETS.island_4),
-      makeStation("포항",365.0,330,8*3600+40*60,9*3600,PLATFORM_PRESETS.island_4)
+      makeStation("서울",0,330,"",5*3600+25*60,"terminal_8"),
+      makeStation("광명",17,330,5*3600+42*60,5*3600+45*60,"island_4"),
+      makeStation("천안아산",96.5,330,6*3600+15*60,6*3600+18*60,"side_island_6"),
+      makeStation("오송",131.5,330,6*3600+35*60,6*3600+38*60,"side_island_6"),
+      makeStation("대전",166.3,330,6*3600+55*60,7*3600+0*60,"hsr_daejeon"),
+      makeStation("동대구",293.1,330,7*3600+45*60,7*3600+50*60,"hsr_dongdaegu"),
+      makeStation("서경주",342.3,330,8*3600+20*60,8*3600+23*60,"island_4"),
+      makeStation("포항",365.0,330,8*3600+40*60,9*3600,"island_4")
     ],
     majorMarks: [{n:"서울",k:0},{n:"대전",k:166.3},{n:"동대구",k:293.1},{n:"포항",k:365.0}]
   },
   yangyang: {
     name: "양양선", startName: "서울", endName: "낙산사", len: 187.0, startHour: 5, startMinute: 5,
     stations: [
-      makeStation("서울", 0, 220, 4*3600+55*60, 5*3600+5*60, PLATFORM_PRESETS.terminal_8),
-      makeStation("용산", 3.2, 190, 5*3600+10*60, 5*3600+15*60, PLATFORM_PRESETS.side_island_6),
-      makeStation("청량리", 15.9, 220, 5*3600+30*60, 5*3600+40*60, PLATFORM_PRESETS.side_island_6),
-      makeStation("덕소", 33.2, 220, 6*3600+0*60, 6*3600+5*60, PLATFORM_PRESETS.island_4),
-      makeStation("마석", 43.2, 270, 6*3600+10*60, 6*3600+15*60, PLATFORM_PRESETS.island_2),
-      makeStation("가평설악", 59.2, 270, 6*3600+25*60, 6*3600+30*60, PLATFORM_PRESETS.island_2),
-      makeStation("춘천조양", 86.8, 270, 6*3600+50*60, 7*3600, PLATFORM_PRESETS.island_4),
-      makeStation("동홍천", 103.4, 270, 7*3600+10*60, 7*3600+15*60, PLATFORM_PRESETS.island_2),
-      makeStation("인제상남", 145.4, 300, 7*3600+45*60, 7*3600+50*60, PLATFORM_PRESETS.island_2),
-      makeStation("양양역KTX", 181.2, 220, 8*3600+5*60, 8*3600+10*60, PLATFORM_PRESETS.island_4),
-      makeStation("낙산사", 187.0, 190, 8*3600+35*60, 8*3600+40*60, PLATFORM_PRESETS.side_2)
+      makeStation("서울", 0, 220, 4*3600+55*60, 5*3600+5*60, "terminal_8"),
+      makeStation("용산", 3.2, 190, 5*3600+10*60, 5*3600+15*60, "side_island_6"),
+      makeStation("청량리", 15.9, 220, 5*3600+30*60, 5*3600+40*60, "side_island_6"),
+      makeStation("덕소", 33.2, 220, 6*3600+0*60, 6*3600+5*60, "island_4"),
+      makeStation("마석", 43.2, 270, 6*3600+10*60, 6*3600+15*60, "island_2"),
+      makeStation("가평설악", 59.2, 270, 6*3600+25*60, 6*3600+30*60, "island_2"),
+      makeStation("춘천조양", 86.8, 270, 6*3600+50*60, 7*3600, "island_4"),
+      makeStation("동홍천", 103.4, 270, 7*3600+10*60, 7*3600+15*60, "island_2"),
+      makeStation("인제상남", 145.4, 300, 7*3600+45*60, 7*3600+50*60, "island_2"),
+      makeStation("양양역KTX", 181.2, 220, 8*3600+5*60, 8*3600+10*60, "island_4"),
+      makeStation("낙산사", 187.0, 190, 8*3600+35*60, 8*3600+40*60, "side_2")
     ],
     majorMarks: [{n:"서울",k:0},{n:"가평설악",k:59.2},{n:"춘천조양",k:86.8},{n:"동홍천",k:103.4},{n:"낙산사",k:187.0}]
   },
   sokcho: {
     name: "속초선", startName: "서울", endName: "속초", len: 199.0, startHour: 5, startMinute: 5,
     stations: [
-      makeStation("서울", 0, 220, 4*3600+55*60, 5*3600+5*60, PLATFORM_PRESETS.terminal_8),
-      makeStation("용산", 3.2, 190, 5*3600+10*60, 5*3600+15*60, PLATFORM_PRESETS.side_island_6),
-      makeStation("청량리", 15.9, 220, 5*3600+30*60, 5*3600+40*60, PLATFORM_PRESETS.side_island_6),
-      makeStation("덕소", 33.2, 220, 6*3600+0*60, 6*3600+5*60, PLATFORM_PRESETS.island_4),
-      makeStation("마석", 43.2, 270, 6*3600+10*60, 6*3600+15*60, PLATFORM_PRESETS.island_2),
-      makeStation("가평설악", 59.2, 270, 6*3600+25*60, 6*3600+30*60, PLATFORM_PRESETS.island_2),
-      makeStation("춘천조양", 86.8, 270, 6*3600+50*60, 7*3600, PLATFORM_PRESETS.island_4),
-      makeStation("동홍천", 103.4, 270, 7*3600+10*60, 7*3600+15*60, PLATFORM_PRESETS.island_2),
-      makeStation("인제상남", 145.4, 300, 7*3600+45*60, 7*3600+50*60, PLATFORM_PRESETS.island_2),
-      makeStation("양양역KTX", 181.2, 220, 8*3600+5*60, 8*3600+10*60, PLATFORM_PRESETS.island_4),
-      makeStation("낙산사", 187.0, 190, 8*3600+35*60, 8*3600+40*60, PLATFORM_PRESETS.side_2),
-      makeStation("속초", 199.0, 190, 9*3600, 9*3600+20*60, PLATFORM_PRESETS.island_4)
+      makeStation("서울", 0, 220, 4*3600+55*60, 5*3600+5*60, "terminal_8"),
+      makeStation("용산", 3.2, 190, 5*3600+10*60, 5*3600+15*60, "side_island_6"),
+      makeStation("청량리", 15.9, 220, 5*3600+30*60, 5*3600+40*60, "side_island_6"),
+      makeStation("덕소", 33.2, 220, 6*3600+0*60, 6*3600+5*60, "island_4"),
+      makeStation("마석", 43.2, 270, 6*3600+10*60, 6*3600+15*60, "island_2"),
+      makeStation("가평설악", 59.2, 270, 6*3600+25*60, 6*3600+30*60, "island_2"),
+      makeStation("춘천조양", 86.8, 270, 6*3600+50*60, 7*3600, "island_4"),
+      makeStation("동홍천", 103.4, 270, 7*3600+10*60, 7*3600+15*60, "island_2"),
+      makeStation("인제상남", 145.4, 300, 7*3600+45*60, 7*3600+50*60, "island_2"),
+      makeStation("양양역KTX", 181.2, 220, 8*3600+5*60, 8*3600+10*60, "island_4"),
+      makeStation("낙산사", 187.0, 190, 8*3600+35*60, 8*3600+40*60, "side_2"),
+      makeStation("속초", 199.0, 190, 9*3600, 9*3600+20*60, "island_4")
     ],
     majorMarks: [{n:"서울",k:0},{n:"가평설악",k:59.2},{n:"춘천조양",k:86.8},{n:"동홍천",k:103.4}]
   },
   gangneung: {
     name: "강릉선", startName: "서울", endName: "강릉", len: 228.0, startHour: 5, startMinute: 5,
     stations: [
-      makeStation("서울", 0, 220, 4*3600+55*60, 5*3600+5*60, PLATFORM_PRESETS.terminal_8),
-      makeStation("용산", 3.2, 190, 5*3600+10*60, 5*3600+15*60, PLATFORM_PRESETS.side_island_6),
-      makeStation("청량리", 15.9, 220, 5*3600+30*60, 5*3600+40*60, PLATFORM_PRESETS.side_island_6),
-      makeStation("덕소", 33.2, 220, 6*3600+0*60, 6*3600+5*60, PLATFORM_PRESETS.island_4),
-      makeStation("마석", 43.2, 270, 6*3600+10*60, 6*3600+15*60, PLATFORM_PRESETS.island_2),
-      makeStation("가평설악", 59.2, 270, 6*3600+25*60, 6*3600+30*60, PLATFORM_PRESETS.island_2),
-      makeStation("춘천조양", 86.8, 270, 6*3600+50*60, 7*3600, PLATFORM_PRESETS.island_4),
-      makeStation("동홍천", 103.4, 270, 7*3600+10*60, 7*3600+15*60, PLATFORM_PRESETS.island_2),
-      makeStation("인제상남", 145.4, 300, 7*3600+45*60, 7*3600+50*60, PLATFORM_PRESETS.island_2),
-      makeStation("주문진", 209.2, 220, 8*3600+10*60, 8*3600+20*60, PLATFORM_PRESETS.island_2),
-      makeStation("강릉", 228.0, 190, 8*3600+50*60, 9*3600+10*60, PLATFORM_PRESETS.island_4)
+      makeStation("서울", 0, 220, 4*3600+55*60, 5*3600+5*60, "terminal_8"),
+      makeStation("용산", 3.2, 190, 5*3600+10*60, 5*3600+15*60, "side_island_6"),
+      makeStation("청량리", 15.9, 220, 5*3600+30*60, 5*3600+40*60, "side_island_6"),
+      makeStation("덕소", 33.2, 220, 6*3600+0*60, 6*3600+5*60, "island_4"),
+      makeStation("마석", 43.2, 270, 6*3600+10*60, 6*3600+15*60, "island_2"),
+      makeStation("가평설악", 59.2, 270, 6*3600+25*60, 6*3600+30*60, "island_2"),
+      makeStation("춘천조양", 86.8, 270, 6*3600+50*60, 7*3600, "island_4"),
+      makeStation("동홍천", 103.4, 270, 7*3600+10*60, 7*3600+15*60, "island_2"),
+      makeStation("인제상남", 145.4, 300, 7*3600+45*60, 7*3600+50*60, "island_2"),
+      makeStation("주문진", 209.2, 220, 8*3600+10*60, 8*3600+20*60, "island_2"),
+      makeStation("강릉", 228.0, 190, 8*3600+50*60, 9*3600+10*60, "island_4")
     ],
     majorMarks: [{n:"서울",k:0},{n:"가평설악",k:59.2},{n:"춘천조양",k:86.8},{n:"동홍천",k:103.4}]
   },
   jungang: {
     name: "중앙선", startName: "서울", endName: "영천", len: 305.9, startHour: 5, startMinute: 5,
     stations: [
-      makeStation("서울", 0, 220, 4*3600+55*60, 5*3600+5*60, PLATFORM_PRESETS.terminal_8),
-      makeStation("용산", 3.2, 190, 5*3600+10*60, 5*3600+15*60, PLATFORM_PRESETS.side_island_6),
-      makeStation("청량리", 15.9, 220, 5*3600+30*60, 5*3600+40*60, PLATFORM_PRESETS.side_island_6),
-      makeStation("덕소", 33.2, 220, 6*3600+0*60, 6*3600+5*60, PLATFORM_PRESETS.island_4),
-      makeStation("양평", 63.8, 270, 6*3600+20*60, 6*3600+25*60, PLATFORM_PRESETS.island_2),
-      makeStation("용문", 70.4, 270, 6*3600+35*60, 6*3600+40*60, PLATFORM_PRESETS.island_4),
-      makeStation("서원주", 95.1, 270, 7*3600, 7*3600+5*60, PLATFORM_PRESETS.island_2),
-      makeStation("원주", 110.6, 270, 7*3600+15*60, 7*3600+20*60, PLATFORM_PRESETS.island_4),
-      makeStation("제천", 138.0, 220, 7*3600+50*60, 8*3600, PLATFORM_PRESETS.island_4),
-      makeStation("도담", 164.4, 270, 8*3600+30*60, 8*3600+35*60, PLATFORM_PRESETS.island_2),
-      makeStation("단양", 180.4, 270, 8*3600+45*60, 8*3600+50*60, PLATFORM_PRESETS.island_2),
-      makeStation("영주", 204.2, 270, 9*3600+40*60, 9*3600+50*60, PLATFORM_PRESETS.island_4),
-      makeStation("안동", 219.4, 270, 10*3600, 10*3600+20*60, PLATFORM_PRESETS.island_4),
-      makeStation("의성", 246.0, 270, 10*3600+40*60, 10*3600+43*60, PLATFORM_PRESETS.island_2),
-      makeStation("탑리", 257.1, 170, 11*3600, 11*3600+3*60, PLATFORM_PRESETS.side_2),
-      makeStation("화본", 273.7, 270, 11*3600+35*60, 11*3600+40*60, PLATFORM_PRESETS.island_2),
-      makeStation("신녕", 288.9, 270, 12*3600, 12*3600+3*60, PLATFORM_PRESETS.island_2),
-      makeStation("북영천", 303.4, 270, 12*3600+15*60, 12*3600+18*60, PLATFORM_PRESETS.island_2),
-      makeStation("영천", 305.9, 270, 12*3600+25*60, 12*3600+45*60, PLATFORM_PRESETS.island_4)
+      makeStation("서울", 0, 220, 4*3600+55*60, 5*3600+5*60, "terminal_8"),
+      makeStation("용산", 3.2, 190, 5*3600+10*60, 5*3600+15*60, "side_island_6"),
+      makeStation("청량리", 15.9, 220, 5*3600+30*60, 5*3600+40*60, "side_island_6"),
+      makeStation("덕소", 33.2, 220, 6*3600+0*60, 6*3600+5*60, "island_4"),
+      makeStation("양평", 63.8, 270, 6*3600+20*60, 6*3600+25*60, "island_2"),
+      makeStation("용문", 70.4, 270, 6*3600+35*60, 6*3600+40*60, "island_4"),
+      makeStation("서원주", 95.1, 270, 7*3600, 7*3600+5*60, "island_2"),
+      makeStation("원주", 110.6, 270, 7*3600+15*60, 7*3600+20*60, "island_4"),
+      makeStation("제천", 138.0, 220, 7*3600+50*60, 8*3600, "island_4"),
+      makeStation("도담", 164.4, 270, 8*3600+30*60, 8*3600+35*60, "island_2"),
+      makeStation("단양", 180.4, 270, 8*3600+45*60, 8*3600+50*60, "island_2"),
+      makeStation("영주", 204.2, 270, 9*3600+40*60, 9*3600+50*60, "island_4"),
+      makeStation("안동", 219.4, 270, 10*3600, 10*3600+20*60, "island_4"),
+      makeStation("의성", 246.0, 270, 10*3600+40*60, 10*3600+43*60, "island_2"),
+      makeStation("탑리", 257.1, 170, 11*3600, 11*3600+3*60, "side_2"),
+      makeStation("화본", 273.7, 270, 11*3600+35*60, 11*3600+40*60, "island_2"),
+      makeStation("신녕", 288.9, 270, 12*3600, 12*3600+3*60, "island_2"),
+      makeStation("북영천", 303.4, 270, 12*3600+15*60, 12*3600+18*60, "island_2"),
+      makeStation("영천", 305.9, 270, 12*3600+25*60, 12*3600+45*60, "island_4")
     ],
     majorMarks: [{n:"서울",k:0},{n:"원주",k:110.6},{n:"도담",k:164.4},{n:"안동",k:219.4},{n:"신녕",k:288.9},{n:"영천",k:305.9}]
   },
   nambu_naeryuk: {
     name: "남부내륙선", startName: "서울", endName: "거제", len: 390.0, startHour: 5, startMinute: 0,
     stations: [
-      makeStation("서울",0,220,4*3600+50*60,5*3600,PLATFORM_PRESETS.terminal_8),
-      makeStation("영등포",9.1,220,5*3600+8*60,5*3600+10*60,PLATFORM_PRESETS.island_4),
-      makeStation("안양",23.9,330,5*3600+20*60,5*3600+22*60,PLATFORM_PRESETS.island_4),
-      makeStation("수원",41.5,330,5*3600+34*60,5*3600+37*60,PLATFORM_PRESETS.side_island_6),
-      makeStation("오산",55.0,330,5*3600+47*60,5*3600+49*60,PLATFORM_PRESETS.island_4),
-      makeStation("평택",75.0,330,6*3600+2*60,6*3600+4*60,PLATFORM_PRESETS.island_4),
-      makeStation("천안",96.6,330,6*3600+18*60,6*3600+21*60,PLATFORM_PRESETS.side_island_6),
-      makeStation("대전",166.3,330,7*3600+0*60,7*3600+5*60,PLATFORM_PRESETS.hsr_daejeon),
-      makeStation("옥천",181.4,330,7*3600+16*60,7*3600+18*60,PLATFORM_PRESETS.island_4),
-      makeStation("영동",211.6,330,7*3600+38*60,7*3600+40*60,PLATFORM_PRESETS.island_4),
-      makeStation("황간",226.2,330,7*3600+50*60,7*3600+52*60,PLATFORM_PRESETS.island_4),
-      makeStation("추풍령",234.7,330,7*3600+58*60,8*3600+0*60,PLATFORM_PRESETS.island_4),
-      makeStation("김천",253.8,330,8*3600+13*60,8*3600+15*60,PLATFORM_PRESETS.island_4),
-      makeStation("성주",268.0,330,8*3600+30*60,8*3600+33*60,PLATFORM_PRESETS.island_2),
-      makeStation("합천",300.0,330,8*3600+47*60,8*3600+49*60,PLATFORM_PRESETS.island_2),
-      makeStation("진주",355.0,330,9*3600,9*3600+7*60,PLATFORM_PRESETS.island_4),
-      makeStation("고성",370.0,330,9*3600+17*60,9*3600+20*60,PLATFORM_PRESETS.island_2),
-      makeStation("통영",380.0,330,9*3600+30*60,9*3600+32*60,PLATFORM_PRESETS.island_2),
-      makeStation("거제",390.0,330,9*3600+40*60,10*3600,PLATFORM_PRESETS.island_4)
+      makeStation("서울",0,220,4*3600+50*60,5*3600,"terminal_8"),
+      makeStation("영등포",9.1,220,5*3600+8*60,5*3600+10*60,"island_4"),
+      makeStation("안양",23.9,330,5*3600+20*60,5*3600+22*60,"island_4"),
+      makeStation("수원",41.5,330,5*3600+34*60,5*3600+37*60,"side_island_6"),
+      makeStation("오산",55.0,330,5*3600+47*60,5*3600+49*60,"island_4"),
+      makeStation("평택",75.0,330,6*3600+2*60,6*3600+4*60,"island_4"),
+      makeStation("천안",96.6,330,6*3600+18*60,6*3600+21*60,"side_island_6"),
+      makeStation("대전",166.3,330,7*3600+0*60,7*3600+5*60,"hsr_daejeon"),
+      makeStation("옥천",181.4,330,7*3600+16*60,7*3600+18*60,"island_4"),
+      makeStation("영동",211.6,330,7*3600+38*60,7*3600+40*60,"island_4"),
+      makeStation("황간",226.2,330,7*3600+50*60,7*3600+52*60,"island_4"),
+      makeStation("추풍령",234.7,330,7*3600+58*60,8*3600+0*60,"island_4"),
+      makeStation("김천",253.8,330,8*3600+13*60,8*3600+15*60,"island_4"),
+      makeStation("성주",268.0,330,8*3600+30*60,8*3600+33*60,"island_2"),
+      makeStation("합천",300.0,330,8*3600+47*60,8*3600+49*60,"island_2"),
+      makeStation("진주",355.0,330,9*3600,9*3600+7*60,"island_4"),
+      makeStation("고성",370.0,330,9*3600+17*60,9*3600+20*60,"island_2"),
+      makeStation("통영",380.0,330,9*3600+30*60,9*3600+32*60,"island_2"),
+      makeStation("거제",390.0,330,9*3600+40*60,10*3600,"island_4")
     ],
     majorMarks: [{n:"서울",k:0},{n:"수원",k:41.5},{n:"대전",k:166.3},{n:"김천",k:253.8},{n:"진주",k:355.0},{n:"거제",k:390.0}]
   }
@@ -582,7 +600,7 @@ let currentRouteKey = "gyeongbu";
 let activeRoute = routes[currentRouteKey];
 let LEN = activeRoute.len;
 let stations = activeRoute.stations;
-let signalStationPlatform = defaultStationTrackPatterns["신호장"];
+let signalStationPlatform = defaultStationTrackKeys["신호장"];
 
 const trains = [];
 const heldKeys = new Set();
@@ -1233,59 +1251,49 @@ function getSelectedYardStation() {
   }
   const idx = Math.max(0, Math.min(stations.length - 1, Number(select ? select.value : 0) || 0));
   const st = stations[idx];
-  return { isSignal: false, idx, name: st.name, km: st.km, platform: st.platform || defaultPlatformFor(st.name) };
+  return { isSignal: false, idx, name: st.name, km: st.km, platform: st.platform || defaultPlatformKeyFor(st.name) };
 }
 
-function matchPresetKey(pattern) {
-  for (const [key, val] of Object.entries(PLATFORM_PRESETS)) {
-    if (val === pattern) return key;
-  }
-  return "custom";
-}
-
-function updatePlatformBadge(pattern) {
+function updatePlatformBadge(rawVal) {
+  const pattern = resolvePattern(rawVal);
   const platCount = (pattern.match(/-/g) || []).length;
   const railCount = (pattern.match(/\|/g) || []).length;
-  $("platformInfoBadge").textContent = `승강장 ${platCount}개 · 일반선로 | ${railCount}개`;
+  const keyName = matchKeyName(rawVal);
+  $("platformInfoBadge").textContent = `${keyName === "custom" ? "직접 배선" : keyName} · 승강장 ${platCount}개 · 일반선로 | ${railCount}개`;
 }
 
 function syncPlatformEditorWithSelection() {
   const cur = getSelectedYardStation();
   $("platformPatternInput").value = cur.platform;
-  $("platformPresetSelect").value = matchPresetKey(cur.platform);
+  $("platformPresetSelect").value = matchKeyName(cur.platform);
   updatePlatformBadge(cur.platform);
-}
-
-function sanitizePlatformPattern(raw) {
-  const cleaned = String(raw || "").replace(/[^|\-! ]/g, "").trim();
-  return cleaned || PLATFORM_PRESETS.island_4;
 }
 
 function applyPlatformToCurrentStation() {
   initAudio();
   const cur = getSelectedYardStation();
-  const nextPat = sanitizePlatformPattern($("platformPatternInput").value);
+  const raw = String($("platformPatternInput").value || "").trim() || defaultPlatformKeyFor(cur.name);
   if (cur.isSignal) {
-    signalStationPlatform = nextPat;
+    signalStationPlatform = raw;
   } else {
-    stations[cur.idx].platform = nextPat;
+    stations[cur.idx].platform = raw;
   }
-  $("platformPatternInput").value = nextPat;
-  $("platformPresetSelect").value = matchPresetKey(nextPat);
-  updatePlatformBadge(nextPat);
+  $("platformPatternInput").value = raw;
+  $("platformPresetSelect").value = matchKeyName(raw);
+  updatePlatformBadge(raw);
   updateStationTrackDiagram();
-  log(`${activeRoute.name} · ${cur.name} 승강장 구조 설정: ${nextPat}`);
+  log(`${activeRoute.name} · ${cur.name} 승강장 설정: ${raw} (${resolvePattern(raw)})`);
 }
 
 function applyPlatformToWholeRoute() {
   initAudio();
-  const nextPat = sanitizePlatformPattern($("platformPatternInput").value);
-  stations.forEach(st => { st.platform = nextPat; });
-  $("platformPatternInput").value = nextPat;
-  $("platformPresetSelect").value = matchPresetKey(nextPat);
-  updatePlatformBadge(nextPat);
+  const raw = String($("platformPatternInput").value || "").trim() || defaultStationTrackKeys["기본"];
+  stations.forEach(st => { st.platform = raw; });
+  $("platformPatternInput").value = raw;
+  $("platformPresetSelect").value = matchKeyName(raw);
+  updatePlatformBadge(raw);
   updateStationTrackDiagram();
-  log(`${activeRoute.name} 전체 ${stations.length}개 역 승강장 구조 일괄 적용: ${nextPat}`);
+  log(`${activeRoute.name} 전체 ${stations.length}개 역 승강장 일괄 적용: ${raw} (${resolvePattern(raw)})`);
 }
 
 function populateYardStationSelect() {
@@ -1318,7 +1326,7 @@ function updateStationTrackDiagram() {
 
   const st = getSelectedYardStation();
   const isSignal = st.isSignal;
-  const pattern = st.platform;
+  const pattern = resolvePattern(st.platform);
   const now = deviceSeconds();
   const nearby = [];
 
@@ -1403,7 +1411,7 @@ function updateStationTrackDiagram() {
   }
 
   $("stationTrackStatus").textContent =
-    `${activeRoute.name} · ${st.name} · 승강장 ${platformCount}개 · 일반선로 | ${railCount}개 · 최대 진입 가능 열차 ${capacity}대 · 반경 1km 내 열차 ${nearby.length}편 · 실제 배정 ${assigned.length}대${isSignal ? " · 신호장 선택 상태" : ""}`;
+    `${activeRoute.name} · ${st.name} (${st.platform}) · 승강장 ${platformCount}개 · 일반선로 | ${railCount}개 · 최대 진입 가능 열차 ${capacity}대 · 반경 1km 내 열차 ${nearby.length}편 · 실제 배정 ${assigned.length}대${isSignal ? " · 신호장 선택 상태" : ""}`;
 }
 
 function updateTrack() {
@@ -1729,15 +1737,15 @@ $("yardStationSelect").addEventListener("change", () => {
   updateStationTrackDiagram();
 });
 $("platformPresetSelect").addEventListener("change", e => {
-  const key = e.target.value;
-  if (PLATFORM_PRESETS[key]) {
-    $("platformPatternInput").value = PLATFORM_PRESETS[key];
-    updatePlatformBadge(PLATFORM_PRESETS[key]);
+  const val = e.target.value;
+  if (val !== "custom") {
+    $("platformPatternInput").value = val;
+    updatePlatformBadge(val);
   }
 });
 $("platformPatternInput").addEventListener("input", e => {
   const val = e.target.value;
-  $("platformPresetSelect").value = matchPresetKey(val);
+  $("platformPresetSelect").value = matchKeyName(val);
   updatePlatformBadge(val);
 });
 $("applyStationPlatform").addEventListener("click", applyPlatformToCurrentStation);
@@ -1789,7 +1797,7 @@ changeRoute("gyeongbu");
 populateYardStationSelect();
 syncPlatformEditorWithSelection();
 updateStationTrackDiagram();
-log("시뮬레이터 시작 · 상대식 승강장(-||-) 프리셋 반영 완료");
+log("시뮬레이터 시작 · 키 이름 기반 및 직접 배선도 그리기 적용 완료");
 requestAnimationFrame(tick);
 </script>
 </body>
