@@ -117,7 +117,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <div class="g3" style="margin-top:8px">
 <div class="stat"><small>노치</small><strong id="notch">N</strong></div>
 <div class="stat"><small>현재 구간 제한속도</small><strong id="limit">330 km/h</strong></div>
-<div class="stat"><small>목표속도</small><strong id="targetSpeed">330 km/h</strong></div>
+<div class="stat"><small>차량 제한속도</small><strong id="vehLimit">330 km/h</strong></div>
 <div class="stat"><small id="powerSysLabel1">VCB</small><strong id="vcb">OFF</strong></div>
 <div class="stat"><small id="powerSysLabel2">팬터그래프</small><strong id="pant">하강</strong></div>
 <div class="stat" id="thirdSysBox" style="display:none;"><small id="powerSysLabel3">디젤엔진</small><strong id="diesel">OFF</strong></div>
@@ -185,6 +185,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <div class="stat"><small>경계장치</small><strong id="vigilance" class="good">정상</strong></div>
 <div class="stat"><small>비상제동</small><strong id="emergencyStatus">해제</strong></div>
 </div>
+<p class="muted">구간 제한속도를 10초 넘게 초과하면 경고음이 울리고, 14초 안에 감속하지 않으면 구간 제한속도까지만 비상제동합니다. 차량 제한속도까지는 주행할 수 있습니다.</p>
 <p class="muted">55초 동안 입력이 없으면 경고음이 10번(14초) 울리고, 응답이 없으면 비상제동합니다. 제동 해제: Space</p>
 <button id="pedal">Space · 경계 페달</button> <span id="pedalTime" class="muted">입력 대기</span>
 </section>
@@ -244,6 +245,7 @@ let emergency=false,leftDoor=false,rightDoor=false,allowL=false,allowR=false;
 let turnout="직진",stationIndex=0,arrived=false;
 let lastFrame=performance.now(),vigilanceLast=performance.now(),warningStart=null;
 let overtakeMode=false,targetGap=2,targetSpeed=330,notchLabel="N";
+let ebToLimit=false,overStart=null,overWarnStart=null,overBeepCount=0;
 const trains=[],heldKeys=new Set();
 
 let audioCtx = null;
@@ -469,13 +471,13 @@ const routes = {
     {name:"영주", km:204.2, limit:270, arr:9*3600+40*60, dep:9*3600+50*60},
     {name:"안동", km:219.4, limit:270, arr:10*3600, dep:10*3600+20*60},
     {name:"의성", km:246.0, limit:270, arr:10*3600+40*60, dep:10*3600+43*60},
-    {name:"탑리", km:257.1, limit:170, arr:11*3600, dep:11*3600+3*60}, 
+    {name:"탑리", km:257.1, limit:170, arr:11*3600, dep:11*3600+3*60},
     {name:"화본", km:273.7, limit:270, arr:11*3600+35*60, dep:11*3600+40*60},
     {name:"신녕", km:288.9, limit:270, arr:12*3600, dep:12*3600+3*60},
-    {name:"북영천", km:303.4, limit:270, arr:12*3600+27*60, dep:12*3600+30*60},
-    {name:"영천", km:305.9, limit:270, arr:12*3600+10*60, dep:12*3600+25*60}
-   ], 
-  majorMarks: [{n:"서울",k:0},{n:"원주",k:110.6},{n:"도담",k:164.4},{n:"안동",k:219.4}]
+    {name:"북영천", km:303.4, limit:270, arr:12*3600+15*60, dep:12*3600+18*60},
+    {name:"영천", km:305.9, limit:270, arr:12*3600+25*60, dep:12*3600+45*60}
+  ],
+  majorMarks: [{n:"서울",k:0},{n:"원주",k:110.6},{n:"도담",k:164.4},{n:"안동",k:219.4},{n:"신녕",k:288.9},{n:"영천",k:305.9}]
  },
  nambu_naeryuk: {
   name: "남부내륙선",
@@ -811,7 +813,7 @@ function getSectionSpeedLimit(){
    sectionLimit = stations[i].limit;
   }
  }
- return Math.min(maxLimitSpeed, sectionLimit);
+ return sectionLimit;
 }
 
 function currentLimit(){return getSectionSpeedLimit();}
@@ -855,7 +857,7 @@ function setDirection(d){
 
 function applyEmergency(){
  initAudio();
- emergency=true;power=-5;notchLabel="EB";
+ emergency=true;ebToLimit=false;power=-5;notchLabel="EB";
  stopWarningSound();
  log("비상제동 작동");
  render();
@@ -863,7 +865,7 @@ function applyEmergency(){
 
 function releaseBrake(){
  initAudio();
- emergency=false;power=0;notchLabel="N";warningStart=null;warningBeepCount=0;vigilanceLast=performance.now();log("비상제동 해제");render();
+ emergency=false;ebToLimit=false;overStart=null;overWarnStart=null;power=0;notchLabel="N";warningStart=null;warningBeepCount=0;vigilanceLast=performance.now();log("비상제동 해제");render();
 }
 
 function toggleVCB(){
@@ -927,7 +929,7 @@ function initTrains(){
 
 function getTrainState(t, nowSec){
  let elapsed=(nowSec-t.departure+DAY)%DAY;
- if(elapsed<0 || elapsed>25000) return {active:false, km:-1, speed:0};
+ if(elapsed<0 || elapsed>60000) return {active:false, km:-1, speed:0};
 
  let currentT=0;
  for(let i=0; i<stations.length-1; i++){
@@ -1088,7 +1090,7 @@ function render(){
  const secLimit = getSectionSpeedLimit();
  const ni = nextStationIndex();
  const nextLimit = ni >= 0 && typeof stations[ni].limit === "number"
-  ? Math.min(maxLimitSpeed, stations[ni].limit)
+  ? stations[ni].limit
   : secLimit;
  const distToNext = ni >= 0 ? stations[ni].km - distance : Infinity;
  const warnSpeed = nextLimit < secLimit && distToNext <= 3;
@@ -1104,13 +1106,13 @@ function render(){
    : "ATS 경보 확인(ACK) 대기 상태 없음");
 
  $("speed").textContent=Math.round(speed);
- $("speedbar").style.width=Math.min(100,speed/secLimit*100)+"%";
+ $("speedbar").style.width=Math.min(100,speed/maxLimitSpeed*100)+"%";
  $("distance").textContent=formatDistance();
  $("station").textContent=currentStationName();
  $("next").textContent=ni<0?"종착역":stations[ni].name;
  $("notch").textContent=notchLabel;
  $("limit").textContent=secLimit + " km/h";
- $("targetSpeed").textContent=Math.round(targetSpeed)+" km/h";
+ $("vehLimit").textContent=maxLimitSpeed + " km/h";
 
  if(isDieselTrain(userTrainType)){
   $("vcb").textContent=vcb?"ON":"OFF";
@@ -1135,7 +1137,7 @@ function render(){
  $("turnL").classList.toggle("active",turnout==="좌측");$("turnS").classList.toggle("active",turnout==="직진");$("turnR").classList.toggle("active",turnout==="우측");
  $("overtake").textContent="추월 모드 "+(overtakeMode?"ON":"OFF");$("overtake").classList.toggle("active",overtakeMode);
  $("gapSetting").textContent=targetGap.toFixed(1)+" km";$("emergencyStatus").textContent=emergency?"작동":"해제";
- const over=speed>secLimit+1;$("overspeed").textContent=over?"초과":"정상";$("overspeed").className=over?"bad":"good";
+ const over=speed>secLimit+1;$("overspeed").textContent=over?(overStart!==null?"초과 "+Math.floor((performance.now()-overStart)/1000)+"초":"초과"):"정상";$("overspeed").className=over?"bad":"good";
  $("speedWarning").textContent=warnSpeed?`감속 필요 (${nextLimit} km/h)`:"정상";
  $("speedWarning").className=warnSpeed?"warntext":"good";
  $("vigilance").textContent=warningStart!==null?"경고":"정상";$("vigilance").className=warningStart!==null?"bad":"good";
@@ -1193,12 +1195,39 @@ function tick(now){
   if(speed>targetSpeed+1)acceleration=Math.min(acceleration,-1.8);
  }
 
- if(speed > limit + 1 && !emergency){
-  acceleration = Math.min(acceleration, -1.8);
- }
+ if(speed >= maxLimitSpeed && acceleration > 0) acceleration = 0;
 
  speed = Math.max(0, speed + acceleration * dt);
- if(speed > limit + 5 && !emergency) applyEmergency();
+ if(speed > maxLimitSpeed) speed = maxLimitSpeed;
+
+ if(emergency && ebToLimit && speed <= limit){
+  speed = limit;
+  emergency = false; ebToLimit = false;
+  power = 0; notchLabel = "N";
+  overStart = null; overWarnStart = null;
+  log("구간 제한속도(" + limit + " km/h) 도달 · 비상제동 해제");
+ }
+
+ if(emergency || speed <= limit + 1){
+  overStart = null; overWarnStart = null;
+ } else {
+  const nowMs = performance.now();
+  if(overStart === null) overStart = nowMs;
+  if(nowMs - overStart >= 10000){
+   if(overWarnStart === null){
+    overWarnStart = nowMs; overBeepCount = 0;
+    log("구간 제한속도 10초 초과 · 경고");
+   }
+   const ow = nowMs - overWarnStart;
+   while(overBeepCount < 10 && ow >= overBeepCount * 1400){playWarningSound();overBeepCount++}
+   if(ow >= 14000){
+    overStart = null; overWarnStart = null;
+    applyEmergency();
+    ebToLimit = true;
+    log("구간 제한속도 초과 · " + limit + " km/h까지 비상제동");
+   }
+  }
+ }
 
  if(speed>.05&&direction!==0&&!arrived){distance+=direction*speed/3600*dt;distance=Math.max(0,Math.min(LEN,distance))}
  if(distance>=LEN&&direction===1&&!arrived){distance=LEN;speed=0;power=0;notchLabel="N";arrived=true;log(activeRoute.endName+" 도착")}
