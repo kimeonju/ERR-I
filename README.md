@@ -41,11 +41,25 @@ label{display:block;color:var(--muted);margin:7px 0 4px}
 .good{color:var(--green)}
 .warntext{color:var(--yellow)}
 .bad{color:var(--red)}
+
+/* 제한속도 감소 1km 전 흰색 그대로 점멸만 */
+@keyframes blinkLimit {
+  0%, 100% { color: #ffffff; opacity: 1; }
+  50% { color: #ffffff; opacity: 0.15; }
+}
+.limit-blink {
+  animation: blinkLimit 0.6s infinite;
+}
+.limit-blink strong, .limit-blink small {
+  color: #ffffff !important;
+}
+
 .track{height:100px;position:relative;background:linear-gradient(#17283a,#0b121d);border-radius:99px;overflow:hidden;border:1px solid var(--line);margin-top:8px}
 .rail{position:absolute;left:0;right:0;top:53%;border-top:3px solid #72869c}
 .mark{position:absolute;top:30%;width:12px;height:26px;background:var(--blue);border:2px solid #e7f6ff;border-radius:3px;transform:translateX(-50%)}
 .mark.user{background:var(--green)}
 .mark.target{background:var(--yellow)}
+.neutral-mark{position:absolute;top:46%;height:14px;background:rgba(255,100,116,0.45);border:1px solid var(--red);border-radius:2px;pointer-events:none}
 .tracklabel{position:absolute;top:5px;font-size:11px;color:var(--muted);transform:translateX(-50%);white-space:nowrap}
 table{width:100%;border-collapse:collapse;font-size:12px}
 th,td{text-align:left;padding:7px 5px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -145,8 +159,17 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 </div>
 <div class="g3" style="margin-top:8px">
 <div class="stat"><small>노치</small><strong id="notch">N</strong></div>
-<div class="stat"><small>현재 구간 제한속도</small><strong id="limit">330 km/h</strong></div>
+<div class="stat" id="limitBox"><small>현재 구간 제한속도</small><strong id="limit">330 km/h</strong></div>
 <div class="stat"><small>차량 제한속도</small><strong id="vehLimit">330 km/h</strong></div>
+
+<div class="stat" id="neutralBox" style="grid-column:span 3;display:flex;justify-content:space-between;align-items:center;">
+  <div>
+    <small>다음 절연구간까지 남은 거리 (중립 N으로 통과)</small>
+    <strong id="neutralDist" class="good">없음</strong>
+  </div>
+  <span id="neutralState" class="badge">정상</span>
+</div>
+
 <div class="stat"><small id="powerSysLabel1">VCB</small><strong id="vcb">OFF</strong></div>
 <div class="stat"><small id="powerSysLabel2">팬터그래프</small><strong id="pant">하강</strong></div>
 <div class="stat" id="thirdSysBox" style="display:none;"><small id="powerSysLabel3">디젤엔진</small><strong id="diesel">OFF</strong></div>
@@ -222,6 +245,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <div class="stat"><small>비상제동</small><strong id="emergencyStatus">해제</strong></div>
 </div>
 <p class="muted">구간 제한속도를 10초 넘게 초과하면 경고음이 울리고, 14초 안에 감속하지 않으면 구간 제한속도까지만 비상제동합니다. 차량 제한속도까지는 주행할 수 있습니다.</p>
+<p class="muted">절연구간 통과 시 노치를 반드시 <strong>N(중립)</strong>으로 두어야 합니다. 그렇지 않으면 차량 고장으로 직전 역으로 복귀합니다.</p>
 <p class="muted">55초 동안 입력이 없으면 경고음이 10번(14초) 울리고, 응답이 없으면 비상제동합니다. 제동 해제: Space</p>
 <button id="pedal">Space · 경계 페달</button> <span id="pedalTime" class="muted">입력 대기</span>
 </section>
@@ -336,6 +360,56 @@ function makeStation(name, km, limit, arr, dep, platformKey) {
     platform: Object.freeze({ key: platformKey || defaultPlatformKeyFor(name) })
   };
 }
+
+const neutralSections = {
+  gyeongbu: [
+    { start: 18.0, end: 18.6, name: "영등포-안양 절연구간" },
+    { start: 85.0, end: 85.6, name: "평택-천안 절연구간" },
+    { start: 195.0, end: 195.6, name: "옥천-영동 절연구간" },
+    { start: 315.0, end: 315.6, name: "신동-대구 절연구간" },
+    { start: 380.0, end: 380.6, name: "아화-경주 절연구간" }
+  ],
+  honam: [
+    { start: 13.0, end: 13.6, name: "영등포-광명 절연구간" },
+    { start: 150.0, end: 150.6, name: "오송-공주 절연구간" },
+    { start: 230.0, end: 230.6, name: "익산-정읍 절연구간" }
+  ],
+  jeolla: [
+    { start: 13.0, end: 13.6, name: "영등포-광명 절연구간" },
+    { start: 220.0, end: 220.6, name: "익산-전주 절연구간" },
+    { start: 320.0, end: 320.6, name: "곡성-순천 절연구간" }
+  ],
+  gyeongjeon: [
+    { start: 150.0, end: 150.6, name: "오송-대전 절연구간" },
+    { start: 350.0, end: 350.6, name: "동대구-밀양 절연구간" }
+  ],
+  donghae: [
+    { start: 150.0, end: 150.6, name: "오송-대전 절연구간" },
+    { start: 320.0, end: 320.6, name: "동대구-서경주 절연구간" }
+  ],
+  yangyang: [
+    { start: 25.0, end: 25.6, name: "청량리-덕소 절연구간" },
+    { start: 125.0, end: 125.6, name: "동홍천-인제상남 절연구간" }
+  ],
+  sokcho: [
+    { start: 25.0, end: 25.6, name: "청량리-덕소 절연구간" },
+    { start: 125.0, end: 125.6, name: "동홍천-인제상남 절연구간" }
+  ],
+  gangneung: [
+    { start: 25.0, end: 25.6, name: "청량리-덕소 절연구간" },
+    { start: 175.0, end: 175.6, name: "인제상남-주문진 절연구간" }
+  ],
+  jungang: [
+    { start: 25.0, end: 25.6, name: "청량리-덕소 절연구간" },
+    { start: 125.0, end: 125.6, name: "원주-제천 절연구간" },
+    { start: 265.0, end: 265.6, name: "탑리-화본 절연구간" }
+  ],
+  nambu_naeryuk: [
+    { start: 18.0, end: 18.6, name: "영등포-안양 절연구간" },
+    { start: 195.0, end: 195.6, name: "옥천-영동 절연구간" },
+    { start: 325.0, end: 325.6, name: "합천-진주 절연구간" }
+  ]
+};
 
 const routes = {
   gyeongbu: {
@@ -563,6 +637,7 @@ let turnout = "직진", stationIndex = 0, arrived = false;
 let lastFrame = performance.now(), vigilanceLast = performance.now(), warningStart = null;
 let overtakeMode = false, targetGap = 2, targetSpeed = 330, notchLabel = "N";
 let ebToLimit = false, overStart = null, overWarnStart = null, overBeepCount = 0, warningBeepCount = 0;
+let lastNeutralFault = 0;
 
 let currentRouteKey = "gyeongbu";
 let activeRoute = routes[currentRouteKey];
@@ -686,8 +761,33 @@ function currentStationName() {
   return result;
 }
 
+function prevStationObj() {
+  let prev = stations[0];
+  for (const s of stations) {
+    if (s.km < distance - 0.02) prev = s;
+    else break;
+  }
+  return prev;
+}
+
 function nextStationIndex() {
   return stations.findIndex(s => s.km > distance + 0.02);
+}
+
+function getNeutralInfo() {
+  const list = neutralSections[currentRouteKey] || [];
+  let active = null;
+  let next = null;
+  for (const n of list) {
+    if (distance >= n.start && distance <= n.end) {
+      active = n;
+      break;
+    }
+    if (n.start > distance && (!next || n.start < next.start)) {
+      next = n;
+    }
+  }
+  return { active, next, remain: next ? next.start - distance : null };
 }
 
 function getCurrentOrNextStopStationIndex() {
@@ -1346,6 +1446,19 @@ function updateStationTrackDiagram() {
 function updateTrack() {
   const box = $("trackMarks");
   box.innerHTML = "";
+
+  const nsList = neutralSections[currentRouteKey] || [];
+  nsList.forEach(ns => {
+    const nm = document.createElement("div");
+    nm.className = "neutral-mark";
+    const leftPct = (ns.start / LEN) * 100;
+    const widthPct = Math.max(0.6, ((ns.end - ns.start) / LEN) * 100);
+    nm.style.left = `${leftPct}%`;
+    nm.style.width = `${widthPct}%`;
+    nm.title = `절연구간: ${ns.name} (${ns.start}~${ns.end} km)`;
+    box.appendChild(nm);
+  });
+
   activeRoute.majorMarks.forEach(p => {
     const l = document.createElement("div");
     l.className = "tracklabel";
@@ -1385,6 +1498,41 @@ function render() {
   const nextLimit = ni >= 0 && typeof stations[ni].limit === "number" ? stations[ni].limit : secLimit;
   const distToNext = ni >= 0 ? stations[ni].km - distance : Infinity;
   const warnSpeed = nextLimit < secLimit && distToNext <= 3;
+
+  const blinkLimit = nextLimit < secLimit && distToNext > 0 && distToNext <= 1.0;
+  $("limitBox").classList.toggle("limit-blink", blinkLimit);
+
+  const nInfo = getNeutralInfo();
+  const nDistEl = $("neutralDist");
+  const nStateEl = $("neutralState");
+  if (nInfo.active) {
+    nDistEl.textContent = `절연구간 통과 중! (${nInfo.active.name})`;
+    nDistEl.className = notchLabel === "N" ? "good" : "bad";
+    nStateEl.textContent = notchLabel === "N" ? "중립 정상 통과" : "고장 위험! N 전환";
+    nStateEl.style.background = notchLabel === "N" ? "#174b3a" : "#943947";
+  } else if (nInfo.next) {
+    const rem = nInfo.remain;
+    const remText = rem <= 1.0 ? `${Math.round(rem * 1000)} m` : `${rem.toFixed(2)} km`;
+    nDistEl.textContent = `${remText} 남음 (${nInfo.next.name})`;
+    if (rem <= 1.0) {
+      nDistEl.className = "bad";
+      nStateEl.textContent = "중립(N) 준비!";
+      nStateEl.style.background = "#943947";
+    } else if (rem <= 3.0) {
+      nDistEl.className = "warntext";
+      nStateEl.textContent = "전방 접근";
+      nStateEl.style.background = "#8a5d25";
+    } else {
+      nDistEl.className = "good";
+      nStateEl.textContent = "정상";
+      nStateEl.style.background = "#27364a";
+    }
+  } else {
+    nDistEl.textContent = "남은 절연구간 없음";
+    nDistEl.className = "muted";
+    nStateEl.textContent = "정상";
+    nStateEl.style.background = "#27364a";
+  }
 
   $("modeATC").classList.toggle("active", signalMode === "ATC");
   $("modeATS").classList.toggle("active", signalMode === "ATS");
@@ -1433,8 +1581,8 @@ function render() {
   const over = speed > secLimit + 1;
   $("overspeed").textContent = over ? (overStart !== null ? `초과 ${Math.floor((performance.now() - overStart) / 1000)}초` : "초과") : "정상";
   $("overspeed").className = over ? "bad" : "good";
-  $("speedWarning").textContent = warnSpeed ? `감속 필요 (${nextLimit} km/h)` : "정상";
-  $("speedWarning").className = warnSpeed ? "warntext" : "good";
+  $("speedWarning").textContent = blinkLimit ? `감속 즉시 필요! (${nextLimit} km/h)` : (warnSpeed ? `감속 필요 (${nextLimit} km/h)` : "정상");
+  $("speedWarning").className = blinkLimit ? "bad" : (warnSpeed ? "warntext" : "good");
   $("vigilance").textContent = warningStart !== null ? "경고" : "정상";
   $("vigilance").className = warningStart !== null ? "bad" : "good";
 
@@ -1459,6 +1607,28 @@ function passStations() {
     if (overtakeMode || distance > s.km + 0.2) { stationIndex++; continue; }
     break;
   }
+}
+
+function handleNeutralFault(ns) {
+  const nowMs = performance.now();
+  if (nowMs - lastNeutralFault < 2000) return;
+  lastNeutralFault = nowMs;
+
+  const prev = prevStationObj();
+  playWarningSound();
+  stopWarningSound();
+  alert(`⚠️ 차량 고장!\n${ns.name}을(를) 중립(N)이 아닌 상태(${notchLabel})로 통과했습니다.\n직전 역인 '${prev.name}'(${prev.km} km)으로 돌아갑니다.`);
+
+  distance = prev.km;
+  speed = 0;
+  power = 0;
+  notchLabel = "N";
+  emergency = false;
+  ebToLimit = false;
+  stationIndex = stations.findIndex(s => s.name === prev.name);
+  if (stationIndex < 0) stationIndex = 0;
+  lastAutoYardIndex = null;
+  log(`[차량 고장] ${ns.name} 중립 미투입 → ${prev.name}역 복귀`);
 }
 
 function tick(now) {
@@ -1540,6 +1710,14 @@ function tick(now) {
   if (speed > 0.05 && direction !== 0 && !arrived) {
     distance = Math.max(0, Math.min(LEN, distance + direction * speed / 3600 * dt));
   }
+
+  const nInfo = getNeutralInfo();
+  if (nInfo.active && !isDieselTrain(userTrainType) && speed > 0.1) {
+    if (notchLabel !== "N") {
+      handleNeutralFault(nInfo.active);
+    }
+  }
+
   if (distance >= LEN && direction === 1 && !arrived) {
     distance = LEN; speed = 0; power = 0; notchLabel = "N"; arrived = true;
     log(`${activeRoute.endName} 도착`);
@@ -1708,7 +1886,7 @@ window.addEventListener("blur", () => heldKeys.clear());
 changeRoute("gyeongbu");
 populateYardStationSelect();
 updateStationTrackDiagram();
-log("시뮬레이터 시작 · 표시 역 현재/다음 정차역 자동 연동 적용 완료");
+log("시뮬레이터 시작 · 절연구간 및 제한속도 감소 1km 전 흰색 점멸 적용 완료");
 requestAnimationFrame(tick);
 </script>
 </body>
