@@ -368,7 +368,7 @@ const neutralSections = {
     { start: 85.0, end: 85.025, name: "평택-천안 절연구간" },
     { start: 129.0, end: 129.025, name: "천안-대전 절연구간" },
     { start: 195.0, end: 195.03, name: "옥천-영동 절연구간" },
-    { start: 24.0, end: 240.03, name: "추풍령-김천 절연구간" },
+    { start: 240.0, end: 240.03, name: "추풍령-김천 절연구간" },
     { start: 260.0, end: 260.025, name: "김천-구미 절연구간" },
     { start: 315.0, end: 315.025, name: "신동-대구 절연구간" },
     { start: 380.0, end: 380.025, name: "아화-경주 절연구간" },
