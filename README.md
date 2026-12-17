@@ -164,7 +164,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 
 <div class="stat" id="neutralBox" style="grid-column:span 3;display:flex;justify-content:space-between;align-items:center;">
   <div>
-    <small>다음 절연구간까지 남은 거리 (중립 N으로 통과)</small>
+    <small>다음 절연구간까지 남은 거리 (중립 N 또는 제동단 통과)</small>
     <strong id="neutralDist" class="good">없음</strong>
   </div>
   <span id="neutralState" class="badge">정상</span>
@@ -245,7 +245,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <div class="stat"><small>비상제동</small><strong id="emergencyStatus">해제</strong></div>
 </div>
 <p class="muted">구간 제한속도를 10초 넘게 초과하면 경고음이 울리고, 14초 안에 감속하지 않으면 구간 제한속도까지만 비상제동합니다. 차량 제한속도까지는 주행할 수 있습니다.</p>
-<p class="muted">절연구간 통과 시 노치를 반드시 <strong>N(중립)</strong>으로 두어야 합니다. 그렇지 않으면 차량 고장으로 직전 역으로 복귀합니다.</p>
+<p class="muted">절연구간(20~30m) 통과 시 <strong>N(중립)</strong> 또는 <strong>제동단(B1~B5, EB)</strong>으로 두어야 합니다. 역행(P1~P5) 상태면 차량 고장으로 직전 역으로 복귀합니다.</p>
 <p class="muted">55초 동안 입력이 없으면 경고음이 10번(14초) 울리고, 응답이 없으면 비상제동합니다. 제동 해제: Space</p>
 <button id="pedal">Space · 경계 페달</button> <span id="pedalTime" class="muted">입력 대기</span>
 </section>
@@ -361,53 +361,54 @@ function makeStation(name, km, limit, arr, dep, platformKey) {
   };
 }
 
+// 절연구간 (길이 20~30m = 0.02~0.03 km · 중립 N 또는 제동단 통과)
 const neutralSections = {
   gyeongbu: [
-    { start: 18.0, end: 18.26, name: "영등포-안양 절연구간" },
-    { start: 85.0, end: 85.26, name: "평택-천안 절연구간" },
-    { start: 195.0, end: 195.26, name: "옥천-영동 절연구간" },
-    { start: 315.0, end: 315.26, name: "신동-대구 절연구간" },
-    { start: 380.0, end: 380.26, name: "아화-경주 절연구간" }
+    { start: 18.0, end: 18.025, name: "영등포-안양 절연구간" },
+    { start: 85.0, end: 85.025, name: "평택-천안 절연구간" },
+    { start: 195.0, end: 195.03, name: "옥천-영동 절연구간" },
+    { start: 315.0, end: 315.025, name: "신동-대구 절연구간" },
+    { start: 380.0, end: 380.02, name: "아화-경주 절연구간" }
   ],
   honam: [
-    { start: 13.0, end: 13.26, name: "영등포-광명 절연구간" },
-    { start: 150.0, end: 150.26, name: "오송-공주 절연구간" },
-    { start: 230.0, end: 230.26, name: "익산-정읍 절연구간" }
+    { start: 13.0, end: 13.025, name: "영등포-광명 절연구간" },
+    { start: 150.0, end: 150.025, name: "오송-공주 절연구간" },
+    { start: 230.0, end: 230.025, name: "익산-정읍 절연구간" }
   ],
   jeolla: [
-    { start: 13.0, end: 13.26, name: "영등포-광명 절연구간" },
-    { start: 220.0, end: 220.26, name: "익산-전주 절연구간" },
-    { start: 320.0, end: 320.26, name: "곡성-순천 절연구간" }
+    { start: 13.0, end: 13.025, name: "영등포-광명 절연구간" },
+    { start: 220.0, end: 220.025, name: "익산-전주 절연구간" },
+    { start: 320.0, end: 320.025, name: "곡성-순천 절연구간" }
   ],
   gyeongjeon: [
-    { start: 150.0, end: 150.26, name: "오송-대전 절연구간" },
-    { start: 350.0, end: 350.26, name: "동대구-밀양 절연구간" }
+    { start: 150.0, end: 150.025, name: "오송-대전 절연구간" },
+    { start: 350.0, end: 350.025, name: "동대구-밀양 절연구간" }
   ],
   donghae: [
-    { start: 150.0, end: 150.26, name: "오송-대전 절연구간" },
-    { start: 320.0, end: 320.26, name: "동대구-서경주 절연구간" }
+    { start: 150.0, end: 150.025, name: "오송-대전 절연구간" },
+    { start: 320.0, end: 320.025, name: "동대구-서경주 절연구간" }
   ],
   yangyang: [
-    { start: 25.0, end: 25.26, name: "청량리-덕소 절연구간" },
-    { start: 125.0, end: 125.26, name: "동홍천-인제상남 절연구간" }
+    { start: 25.0, end: 25.025, name: "청량리-덕소 절연구간" },
+    { start: 125.0, end: 125.025, name: "동홍천-인제상남 절연구간" }
   ],
   sokcho: [
-    { start: 25.0, end: 25.26, name: "청량리-덕소 절연구간" },
-    { start: 125.0, end: 125.26, name: "동홍천-인제상남 절연구간" }
+    { start: 25.0, end: 25.025, name: "청량리-덕소 절연구간" },
+    { start: 125.0, end: 125.025, name: "동홍천-인제상남 절연구간" }
   ],
   gangneung: [
-    { start: 25.0, end: 25.26, name: "청량리-덕소 절연구간" },
-    { start: 175.0, end: 175.26, name: "인제상남-주문진 절연구간" }
+    { start: 25.0, end: 25.025, name: "청량리-덕소 절연구간" },
+    { start: 175.0, end: 175.025, name: "인제상남-주문진 절연구간" }
   ],
   jungang: [
-    { start: 25.0, end: 25.26, name: "청량리-덕소 절연구간" },
-    { start: 125.0, end: 125.26, name: "원주-제천 절연구간" },
-    { start: 265.0, end: 265.26, name: "탑리-화본 절연구간" }
+    { start: 25.0, end: 25.025, name: "청량리-덕소 절연구간" },
+    { start: 125.0, end: 125.025, name: "원주-제천 절연구간" },
+    { start: 265.0, end: 265.025, name: "탑리-화본 절연구간" }
   ],
   nambu_naeryuk: [
-    { start: 18.0, end: 18.26, name: "영등포-안양 절연구간" },
-    { start: 195.0, end: 195.26, name: "옥천-영동 절연구간" },
-    { start: 325.0, end: 325.26, name: "합천-진주 절연구간" }
+    { start: 18.0, end: 18.025, name: "영등포-안양 절연구간" },
+    { start: 195.0, end: 195.025, name: "옥천-영동 절연구간" },
+    { start: 325.0, end: 325.025, name: "합천-진주 절연구간" }
   ]
 };
 
@@ -416,30 +417,30 @@ const routes = {
     name: "경부선", startName: "서울", endName: "부산센텀", len: 442.2, startHour: 5, startMinute: 0,
     stations: [
       makeStation("서울",0,220,4*3600+50*60,5*3600,"terminal_8"),
-      makeStation("영등포",9.1,220,5*3600+8*60,5*3600+10*60,"side_island_6"),
-      makeStation("안양",23.9,330,5*3600+20*60,5*3600+22*60,"side_island_6"),
+      makeStation("영등포",9.1,220,5*3600+8*60,5*3600+10*60,"island_4"),
+      makeStation("안양",23.9,330,5*3600+20*60,5*3600+22*60,"island_4"),
       makeStation("수원",41.5,330,5*3600+34*60,5*3600+37*60,"side_island_6"),
-      makeStation("오산",55.0,330,5*3600+47*60,5*3600+49*60,"side_island_6"),
-      makeStation("평택",75.0,330,6*3600+2*60,6*3600+4*60,"side_island_6"),
+      makeStation("오산",55.0,330,5*3600+47*60,5*3600+49*60,"island_4"),
+      makeStation("평택",75.0,330,6*3600+2*60,6*3600+4*60,"island_4"),
       makeStation("천안",96.6,330,6*3600+18*60,6*3600+21*60,"side_island_6"),
       makeStation("대전",166.3,330,7*3600+0*60,7*3600+5*60,"hsr_daejeon"),
-      makeStation("옥천",181.4,330,7*3600+16*60,7*3600+18*60,"side_island_6"),
-      makeStation("영동",211.6,330,7*3600+38*60,7*3600+40*60,"side_island_6"),
-      makeStation("황간",226.2,330,7*3600+50*60,7*3600+52*60,"side_island_6"),
-      makeStation("추풍령",234.7,330,7*3600+58*60,8*3600+0*60,"side_island_6"),
-      makeStation("김천",253.8,330,8*3600+13*60,8*3600+15*60,"side_island_6"),
-      makeStation("구미",276.7,330,8*3600+30*60,8*3600+33*60,"side_island_6"),
-      makeStation("왜관",296.7,330,8*3600+47*60,8*3600+49*60,"side_island_6"),
+      makeStation("옥천",181.4,330,7*3600+16*60,7*3600+18*60,"island_4"),
+      makeStation("영동",211.6,330,7*3600+38*60,7*3600+40*60,"island_4"),
+      makeStation("황간",226.2,330,7*3600+50*60,7*3600+52*60,"island_4"),
+      makeStation("추풍령",234.7,330,7*3600+58*60,8*3600+0*60,"island_4"),
+      makeStation("김천",253.8,330,8*3600+13*60,8*3600+15*60,"island_4"),
+      makeStation("구미",276.7,330,8*3600+30*60,8*3600+33*60,"island_4"),
+      makeStation("왜관",296.7,330,8*3600+47*60,8*3600+49*60,"island_4"),
       makeStation("신동",306.3,330,8*3600+55*60,8*3600+57*60,"island_4"),
-      makeStation("대구",323.1,330,9*3600+9*60,9*3600+11*60,"side_island_6"),
+      makeStation("대구",323.1,330,9*3600+9*60,9*3600+11*60,"island_4"),
       makeStation("동대구",326.3,330,9*3600+15*60,9*3600+20*60,"hsr_dongdaegu"),
-      makeStation("하양",340.3,330,9*3600+30*60,9*3600+32*60,"side_island_6"),
-      makeStation("영천",359.3,330,9*3600+45*60,9*3600+47*60,"side_island_6"),
-      makeStation("아화",374.0,330,9*3600+57*60,9*3600+59*60,"side_island_6"),
+      makeStation("하양",340.3,330,9*3600+30*60,9*3600+32*60,"island_4"),
+      makeStation("영천",359.3,330,9*3600+45*60,9*3600+47*60,"island_4"),
+      makeStation("아화",374.0,330,9*3600+57*60,9*3600+59*60,"island_4"),
       makeStation("경주",388.0,270,10*3600+10*60,10*3600+13*60,"side_island_6"),
-      makeStation("북울산",409.0,270,10*3600+28*60,10*3600+30*60,"side_island_6"),
-      makeStation("울산시내(태화강)",418.7,270,10*3600+38*60,10*3600+41*60,"side_island_6"),
-      makeStation("신해운대",435.0,270,10*3600+53*60,10*3600+55*60,"side_island_6"),
+      makeStation("북울산",409.0,270,10*3600+28*60,10*3600+30*60,"island_4"),
+      makeStation("울산시내(태화강)",418.7,270,10*3600+38*60,10*3600+41*60,"island_4"),
+      makeStation("신해운대",435.0,270,10*3600+53*60,10*3600+55*60,"island_4"),
       makeStation("부산센텀",442.2,270,11*3600+0*60,11*3600+30*60,"terminal_8")
     ],
     majorMarks: [{n:"서울",k:0},{n:"수원",k:41.5},{n:"대전",k:166.3},{n:"동대구",k:326.3},{n:"경주",k:388.0},{n:"부산센텀",k:442.2}]
@@ -1506,17 +1507,18 @@ function render() {
   const nDistEl = $("neutralDist");
   const nStateEl = $("neutralState");
   if (nInfo.active) {
+    const safeNeutral = power <= 0;
     nDistEl.textContent = `절연구간 통과 중! (${nInfo.active.name})`;
-    nDistEl.className = notchLabel === "N" ? "good" : "bad";
-    nStateEl.textContent = notchLabel === "N" ? "중립 정상 통과" : "고장 위험! N 전환";
-    nStateEl.style.background = notchLabel === "N" ? "#174b3a" : "#943947";
+    nDistEl.className = safeNeutral ? "good" : "bad";
+    nStateEl.textContent = safeNeutral ? "정상 통과" : "고장 위험! N/제동 전환";
+    nStateEl.style.background = safeNeutral ? "#174b3a" : "#943947";
   } else if (nInfo.next) {
     const rem = nInfo.remain;
     const remText = rem <= 1.0 ? `${Math.round(rem * 1000)} m` : `${rem.toFixed(2)} km`;
     nDistEl.textContent = `${remText} 남음 (${nInfo.next.name})`;
     if (rem <= 1.0) {
       nDistEl.className = "bad";
-      nStateEl.textContent = "중립(N) 준비!";
+      nStateEl.textContent = "중립/제동 준비!";
       nStateEl.style.background = "#943947";
     } else if (rem <= 3.0) {
       nDistEl.className = "warntext";
@@ -1617,7 +1619,7 @@ function handleNeutralFault(ns) {
   const prev = prevStationObj();
   playWarningSound();
   stopWarningSound();
-  alert(`⚠️ 차량 고장!\n${ns.name}을(를) 중립(N)이 아닌 상태(${notchLabel})로 통과했습니다.\n직전 역인 '${prev.name}'(${prev.km} km)으로 돌아갑니다.`);
+  alert(`⚠️ 차량 고장!\n${ns.name}을(를) 중립(N) 또는 제동단이 아닌 역행(${notchLabel}) 상태로 통과했습니다.\n직전 역인 '${prev.name}'(${prev.km} km)으로 돌아갑니다.`);
 
   distance = prev.km;
   speed = 0;
@@ -1628,7 +1630,7 @@ function handleNeutralFault(ns) {
   stationIndex = stations.findIndex(s => s.name === prev.name);
   if (stationIndex < 0) stationIndex = 0;
   lastAutoYardIndex = null;
-  log(`[차량 고장] ${ns.name} 중립 미투입 → ${prev.name}역 복귀`);
+  log(`[차량 고장] ${ns.name} 역행 통과 → ${prev.name}역 복귀`);
 }
 
 function tick(now) {
@@ -1711,9 +1713,10 @@ function tick(now) {
     distance = Math.max(0, Math.min(LEN, distance + direction * speed / 3600 * dt));
   }
 
+  // 절연구간 통과 판정: 중립(N, power===0) 또는 제동단(B1~B5, EB, power<0)은 허용, 역행(power>0)은 고장
   const nInfo = getNeutralInfo();
   if (nInfo.active && !isDieselTrain(userTrainType) && speed > 0.1) {
-    if (notchLabel !== "N") {
+    if (power > 0) {
       handleNeutralFault(nInfo.active);
     }
   }
@@ -1886,7 +1889,7 @@ window.addEventListener("blur", () => heldKeys.clear());
 changeRoute("gyeongbu");
 populateYardStationSelect();
 updateStationTrackDiagram();
-log("시뮬레이터 시작 · 절연구간 및 제한속도 감소 1km 전 흰색 점멸 적용 완료");
+log("시뮬레이터 시작 · 절연구간(20~30m, 중립/제동단 통과) 및 제한속도 감소 1km 전 흰색 점멸 적용 완료");
 requestAnimationFrame(tick);
 </script>
 </body>
