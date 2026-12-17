@@ -402,6 +402,7 @@ const neutralSections = {
   ],
   jungang: [
     { start: 25.0, end: 25.025, name: "청량리-덕소 절연구간" },
+    { start: 71.587, end: 71.609, name: "양평-서원주 절연구간" },
     { start: 125.0, end: 125.025, name: "원주-제천 절연구간" },
     { start: 265.0, end: 265.025, name: "탑리-화본 절연구간" }
   ],
