@@ -364,29 +364,29 @@ function makeStation(name, km, limit, arr, dep, platformKey) {
 // 절연구간 (길이 20~30m = 0.02~0.03 km · limit: 통과제한속도 km/h · 중립 N 또는 제동단 통과)
 const neutralSections = {
   gyeongbu: [
-    { start: 18.0, end: 18.025, limit: 120, name: "영등포-안양 절연구간" },
-    { start: 85.0, end: 85.025, limit: 160, name: "평택-천안 절연구간" },
-    { start: 195.0, end: 195.03, limit: 160, name: "옥천-영동 절연구간" },
-    { start: 315.0, end: 315.025, limit: 150, name: "신동-대구 절연구간" },
-    { start: 380.0, end: 380.02, limit: 140, name: "아화-경주 절연구간" }
+    { start: 18.0, end: 18.025, limit: 220, name: "영등포-안양 절연구간" },
+    { start: 85.0, end: 85.025, limit: 330, name: "평택-천안 절연구간" },
+    { start: 195.0, end: 195.03, limit: 330, name: "옥천-영동 절연구간" },
+    { start: 315.0, end: 315.025, limit: 330, name: "신동-대구 절연구간" },
+    { start: 380.0, end: 380.02, limit: 330, name: "아화-경주 절연구간" }
   ],
   honam: [
-    { start: 13.0, end: 13.025, limit: 120, name: "영등포-광명 절연구간" },
-    { start: 150.0, end: 150.025, limit: 160, name: "오송-공주 절연구간" },
-    { start: 230.0, end: 230.025, limit: 150, name: "익산-정읍 절연구간" }
+    { start: 13.0, end: 13.025, limit: 150, name: "영등포-광명 절연구간" },
+    { start: 150.0, end: 150.025, limit: 330, name: "오송-공주 절연구간" },
+    { start: 230.0, end: 230.025, limit: 330, name: "익산-정읍 절연구간" }
   ],
   jeolla: [
     { start: 13.0, end: 13.025, limit: 120, name: "영등포-광명 절연구간" },
     { start: 220.0, end: 220.025, limit: 150, name: "익산-전주 절연구간" },
-    { start: 320.0, end: 320.025, limit: 140, name: "곡성-순천 절연구간" }
+    { start: 320.0, end: 320.025, limit: 150, name: "곡성-순천 절연구간" }
   ],
   gyeongjeon: [
-    { start: 150.0, end: 150.025, limit: 160, name: "오송-대전 절연구간" },
-    { start: 350.0, end: 350.025, limit: 140, name: "동대구-밀양 절연구간" }
+    { start: 150.0, end: 150.025, limit: 330, name: "오송-대전 절연구간" },
+    { start: 350.0, end: 350.025, limit: 150, name: "동대구-밀양 절연구간" }
   ],
   donghae: [
-    { start: 150.0, end: 150.025, limit: 160, name: "오송-대전 절연구간" },
-    { start: 320.0, end: 320.025, limit: 140, name: "동대구-서경주 절연구간" }
+    { start: 150.0, end: 150.025, limit: 330, name: "오송-대전 절연구간" },
+    { start: 320.0, end: 320.025, limit: 270, name: "동대구-서경주 절연구간" }
   ],
   yangyang: [
     { start: 25.0, end: 25.025, limit: 130, name: "청량리-덕소 절연구간" },
@@ -402,8 +402,9 @@ const neutralSections = {
   ],
   jungang: [
     { start: 25.0, end: 25.025, limit: 130, name: "청량리-덕소 절연구간" },
-    { start: 125.0, end: 125.025, limit: 140, name: "원주-제천 절연구간" },
-    { start: 265.0, end: 265.025, limit: 140, name: "탑리-화본 절연구간" }
+    { start: 125.0, end: 125.02, limit: 270, name: "원주-제천 절연구간" },
+    { start: 230.0, end: 230.02, limit: 270, name: "안동-의성 절연구간" },
+    { start: 265.0, end: 265.025, limit: 170, name: "탑리-화본 절연구간" }
   ],
   nambu_naeryuk: [
     { start: 18.0, end: 18.025, limit: 120, name: "영등포-안양 절연구간" },
@@ -489,12 +490,12 @@ const routes = {
       makeStation("천안아산",96.5,330,6*3600+10*60,6*3600+13*60,"side_island_6"),
       makeStation("오송",131.5,330,6*3600+30*60,6*3600+33*60,"side_island_6"),
       makeStation("대전",166.3,330,6*3600+50*60,6*3600+55*60,"hsr_daejeon"),
-      makeStation("동대구",293.1,330,7*3600+40*60,7*3600+45*60,"hsr_dongdaegu"),
-      makeStation("밀양",381.6,330,8*3600+23*60,8*3600+28*60,"island_4"),
-      makeStation("창원중앙",417.2,330,8*3600+50*60,8*3600+53*60,"island_2"),
-      makeStation("창원",420.8,330,8*3600+56*60,8*3600+59*60,"island_2"),
-      makeStation("마산",426.4,330,9*3600+8*60,9*3600+13*60,"island_4"),
-      makeStation("진주",452.0,330,9*3600+32*60,10*3600,"island_4")
+      makeStation("동대구",293.1,150,7*3600+40*60,7*3600+45*60,"hsr_dongdaegu"),
+      makeStation("밀양",381.6,150,8*3600+23*60,8*3600+28*60,"island_4"),
+      makeStation("창원중앙",417.2,150,8*3600+50*60,8*3600+53*60,"island_2"),
+      makeStation("창원",420.8,150,8*3600+56*60,8*3600+59*60,"island_2"),
+      makeStation("마산",426.4,150,9*3600+8*60,9*3600+13*60,"island_4"),
+      makeStation("진주",452.0,150,9*3600+32*60,10*3600,"island_4")
     ],
     majorMarks: [{n:"서울",k:0},{n:"대전",k:166.3},{n:"동대구",k:293.1},{n:"밀양",k:381.6},{n:"마산",k:426.4},{n:"진주",k:452.0}]
   },
@@ -507,8 +508,8 @@ const routes = {
       makeStation("오송",131.5,330,6*3600+35*60,6*3600+38*60,"side_island_6"),
       makeStation("대전",166.3,330,6*3600+55*60,7*3600+0*60,"hsr_daejeon"),
       makeStation("동대구",293.1,330,7*3600+45*60,7*3600+50*60,"hsr_dongdaegu"),
-      makeStation("서경주",342.3,330,8*3600+20*60,8*3600+23*60,"island_4"),
-      makeStation("포항",365.0,330,8*3600+40*60,9*3600,"island_4")
+      makeStation("서경주",342.3,270,8*3600+20*60,8*3600+23*60,"island_4"),
+      makeStation("포항",365.0,270,8*3600+40*60,9*3600,"island_4")
     ],
     majorMarks: [{n:"서울",k:0},{n:"대전",k:166.3},{n:"동대구",k:293.1},{n:"포항",k:365.0}]
   },
@@ -646,8 +647,7 @@ let LEN = activeRoute.len;
 let stations = activeRoute.stations;
 const signalStationPlatform = Object.freeze({ key: defaultStationTrackKeys["신호장"] });
 let lastAutoYardIndex = null;
-// 각 역(routeKey:stationKey)별 선로 슬롯: { id, kind } 또는 null (1km 밖으로 나갈 때까지 고정)
-const yardSlotOwnerMap = new Map();
+const yardOccupancyMap = new Map();
 
 const trains = [];
 const heldKeys = new Set();
@@ -1363,13 +1363,13 @@ function updateStationTrackDiagram() {
   const isSignal = st.isSignal;
   const pattern = resolvePattern(st.platformKey);
   const now = deviceSeconds();
-  const nearbyMap = new Map();
+  const nearby = [];
 
   if (!isSignal) {
     for (const t of trains) {
       const state = getTrainState(t, now);
       if (state.active && Math.abs(state.km - st.km) <= 1.0) {
-        nearbyMap.set(t.id, {
+        nearby.push({
           id: t.id, kind: "other", km: state.km, delta: state.km - st.km,
           detail: Math.abs(state.km - st.km) <= 0.04 ? "정차 중" : (state.km < st.km ? "역 접근 중" : "역 통과/출발"),
           departure: t.departure
@@ -1377,7 +1377,7 @@ function updateStationTrackDiagram() {
       }
     }
     if (Math.abs(distance - st.km) <= 1.0) {
-      nearbyMap.set(userTrainId, {
+      nearby.push({
         id: userTrainId, kind: "own", km: distance, delta: distance - st.km,
         detail: Math.abs(distance - st.km) <= 0.04 && speed < 1.5 ? "정차 중" : (distance < st.km ? "역 접근 중" : "역 통과/출발"),
         departure: now
@@ -1385,41 +1385,39 @@ function updateStationTrackDiagram() {
     }
   }
 
+  nearby.sort((a, b) => Math.abs(a.delta) - Math.abs(b.delta) || a.departure - b.departure);
   const platformCount = (pattern.match(/-/g) || []).length;
   const railCount = (pattern.match(/\|/g) || []).length;
   const capacity = railCount;
 
-  // 칸 고정: 슬롯 배열에 배정된 열차 ID는 1km 밖으로 이탈하기 전까지 해당 인덱스에 그대로 유지
+  // 역 구내 선로 칸 점유 고정: 1km 밖으로 빠질 때까지 배정된 선로 칸 유지
   const yardKey = `${currentRouteKey}:${isSignal ? "signal" : st.idx}`;
-  let slotIds = yardSlotOwnerMap.get(yardKey);
-  if (!slotIds || slotIds.length !== capacity) {
-    slotIds = Array.from({ length: capacity }, () => null);
-    yardSlotOwnerMap.set(yardKey, slotIds);
+  let slots = yardOccupancyMap.get(yardKey);
+  if (!slots || slots.length !== capacity) {
+    slots = Array.from({ length: capacity }, () => null);
+    yardOccupancyMap.set(yardKey, slots);
   }
 
-  // 1) 이미 칸에 들어온 열차는 1km 이내인 동안 같은 칸 인덱스 유지, 벗어나면 비움
-  const assigned = Array.from({ length: capacity }, (_, i) => {
-    const lockedId = slotIds[i];
-    if (lockedId && nearbyMap.has(lockedId)) {
-      return nearbyMap.get(lockedId);
+  const nearbyMap = new Map(nearby.map(item => [item.id, item]));
+  for (let i = 0; i < slots.length; i++) {
+    const cur = slots[i];
+    if (cur && !nearbyMap.has(cur.id)) {
+      slots[i] = null;
+    } else if (cur && nearbyMap.has(cur.id)) {
+      slots[i] = nearbyMap.get(cur.id);
     }
-    slotIds[i] = null;
-    return null;
-  });
-
-  // 2) 아직 칸이 없는 1km 이내 열차만 빈 칸에 차례대로 배정
-  const alreadyLockedIds = new Set(slotIds.filter(Boolean));
-  const candidates = [...nearbyMap.values()]
-    .filter(item => !alreadyLockedIds.has(item.id))
-    .sort((a, b) => Math.abs(a.delta) - Math.abs(b.delta) || a.departure - b.departure);
-
-  for (const item of candidates) {
-    const emptyIdx = slotIds.findIndex(v => v === null);
-    if (emptyIdx < 0) break;
-    slotIds[emptyIdx] = item.id;
-    assigned[emptyIdx] = item;
   }
 
+  const alreadyAssignedIds = new Set(slots.filter(Boolean).map(item => item.id));
+  for (const item of nearby) {
+    if (alreadyAssignedIds.has(item.id)) continue;
+    const emptyIdx = slots.findIndex(s => s === null);
+    if (emptyIdx < 0) break;
+    slots[emptyIdx] = item;
+    alreadyAssignedIds.add(item.id);
+  }
+
+  const assigned = slots;
   const occupiedCount = assigned.filter(Boolean).length;
 
   $("platformFixedBadge").textContent = `고정 배선 (${st.platformKey}) · 승강장 ${platformCount}개 · 일반선로 | ${railCount}개`;
@@ -1480,7 +1478,7 @@ function updateStationTrackDiagram() {
   }
 
   $("stationTrackStatus").textContent =
-    `${activeRoute.name} · ${st.name} (${st.platformKey}) · 승강장 ${platformCount}개 · 일반선로 | ${railCount}개 · 최대 진입 가능 열차 ${capacity}대 · 반경 1km 내 열차 ${nearbyMap.size}편 · 점유 고정 ${occupiedCount}대${isSignal ? " · 신호장 선택 상태" : ""}`;
+    `${activeRoute.name} · ${st.name} (${st.platformKey}) · 승강장 ${platformCount}개 · 일반선로 | ${railCount}개 · 최대 진입 가능 열차 ${capacity}대 · 반경 1km 내 열차 ${nearby.length}편 · 점유 고정 ${occupiedCount}대${isSignal ? " · 신호장 선택 상태" : ""}`;
 }
 
 function updateTrack() {
