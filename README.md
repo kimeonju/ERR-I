@@ -661,7 +661,7 @@ const routes = {
     majorMarks: [{n:"서울",k:0},{n:"수원",k:41.5},{n:"대전",k:166.3},{n:"김천",k:253.8},{n:"진주",k:355.0},{n:"거제",k:390.0}]
   }, 
   seoul_line1: {
-    name: "서울1호선", startName: "광운대", endName: "서울", len: 13.4, startHour: 5, startMinute: 0,
+    name: "서울1호선", startName: "광운대", endName: "대방", len: 19.8, startHour: 5, startMinute: 0,
     stations: [
       makeStation("광운대",0,110,4*3600+50*60,5*3600,"island_2"),
       makeStation("신이문",2.5,110,5*3600+6*60,5*3600+6*60+30,"side_2"),
@@ -680,7 +680,6 @@ const routes = {
       makeStation("남영",15,110,5*3600+48*60,5*3600+48*60+30,"island_2"),
       makeStation("노량진",18.3,110,5*3600+51*60,5*3600+51*60+30,"side_2"),
       makeStation("대방",19.8,110,5*3600+54*60,5*3600+54*60+30,"side_2"),
-      makeStation("용산",16.5,110,5*3600+57*60,5*3600+57*60+30,"side_2"),
     ],
     majorMarks: [{n:"광운대",k:0},{n:"청량리",k:5.5},{n:"종로3가",k:10.4},{n:"서울역",k:13.4}]
   }
