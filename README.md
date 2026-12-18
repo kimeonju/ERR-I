@@ -60,6 +60,8 @@ label{display:block;color:var(--muted);margin:7px 0 4px}
 .mark.user{background:var(--green)}
 .mark.target{background:var(--yellow)}
 .neutral-mark{position:absolute;top:46%;height:14px;background:rgba(255,100,116,0.45);border:1px solid var(--red);border-radius:2px;pointer-events:none}
+.neutral-mark.ad{background:rgba(255,209,102,0.5);border-color:var(--yellow)}
+.neutral-mark.dd{background:rgba(91,185,255,0.5);border-color:var(--blue)}
 .tracklabel{position:absolute;top:5px;font-size:11px;color:var(--muted);transform:translateX(-50%);white-space:nowrap}
 table{width:100%;border-collapse:collapse;font-size:12px}
 th,td{text-align:left;padding:7px 5px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -164,7 +166,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 
 <div class="stat" id="neutralBox" style="grid-column:span 3;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
   <div>
-    <small>다음 절연구간까지 남은 거리 · 통과제한속도 (중립 N 또는 제동단 통과)</small>
+    <small>다음 절연구간까지 남은 거리 · 구분(A-A/A-D/D-D) · 통과제한속도</small>
     <strong id="neutralDist" class="good">없음</strong>
   </div>
   <span id="neutralState" class="badge">정상</span>
@@ -173,6 +175,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <div class="stat"><small id="powerSysLabel1">VCB</small><strong id="vcb">OFF</strong></div>
 <div class="stat"><small id="powerSysLabel2">팬터그래프</small><strong id="pant">하강</strong></div>
 <div class="stat" id="thirdSysBox" style="display:none;"><small id="powerSysLabel3">디젤엔진</small><strong id="diesel">OFF</strong></div>
+<div class="stat" id="acdcSysBox" style="display:none;"><small>교직 전원 (AC/DC)</small><strong id="acdcMode" class="good">AC (교류)</strong></div>
 <div class="stat"><small>상태</small><strong id="status">정차</strong></div>
 </div>
 
@@ -188,6 +191,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <button id="vcbButton">O · VCB</button>
 <button id="pantButton">P · 팬터그래프</button>
 <button id="dieselButton" style="display:none;">I · 디젤엔진</button>
+<button id="acdcButton" style="display:none;">G · 교직전환 (AC/DC)</button>
 <button id="coast">C · 타행</button>
 <button id="eb" class="danger">비상제동</button>
 <button id="release">Space · 제동 해제</button>
@@ -245,7 +249,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <div class="stat"><small>비상제동</small><strong id="emergencyStatus">해제</strong></div>
 </div>
 <p class="muted">구간 제한속도(절연구간 통과제한속도 포함)를 10초 넘게 초과하면 경고음이 울리고, 14초 안에 감속하지 않으면 제한속도까지만 비상제동합니다.</p>
-<p class="muted">절연구간(20~30m) 통과 시 <strong>N(중립)</strong> 또는 <strong>제동단(B1~B5, EB)</strong>으로 두어야 하며, 지정된 <strong>통과제한속도</strong>를 준수해야 합니다. 역행(P1~P5) 상태면 차량 고장으로 직전 역으로 복귀합니다.</p>
+<p class="muted">절연구간(<strong>A-A</strong> 교-교, <strong>A-D</strong> 교-직, <strong>D-D</strong> 직-직) 통과 시 <strong>N(중립)</strong> 또는 <strong>제동단(B1~B5, EB)</strong>으로 두어야 하며, 지정된 <strong>통과제한속도</strong>를 준수해야 합니다. 광역선은 <strong>A-D</strong> 교직전환 구간에서 <code>AC ↔ DC</code> 전환을 수행합니다. 역행(P1~P5) 상태면 차량 고장으로 직전 역으로 복귀합니다.</p>
 <p class="muted">55초 동안 입력이 없으면 경고음이 10번(14초) 울리고, 응답이 없으면 비상제동합니다. 제동 해제: Space</p>
 <button id="pedal">Space · 경계 페달</button> <span id="pedalTime" class="muted">입력 대기</span>
 </section>
@@ -312,6 +316,14 @@ const $ = id => document.getElementById(id);
 const DAY = 86400;
 const PROPANE_MAX_SEC = 72000;
 const HIGH_SPEED_TYPES = new Set(["ERR", "KTX", "KTX-산천"]);
+const METRO_TYPES = new Set([
+  "서울광역선",
+  "대전광역선",
+  "대구광역선",
+  "부산광역선",
+  "광주광역선",
+  "양양속초강릉권역광역선"
+]);
 const LONG_STOP_STATIONS = new Set(["대전", "동대구", "익산", "광주송정", "전주", "순천", "밀양", "마산"]);
 
 const PRESET_KEY_MAP = Object.freeze({
@@ -361,55 +373,84 @@ function makeStation(name, km, limit, arr, dep, platformKey) {
   };
 }
 
-// 절연구간 (길이 20~30m = 0.02~0.03 km · limit: 통과제한속도 km/h · 중립 N 또는 제동단 통과)
+// 절연구간 구분: "A-A" (교-교), "A-D" (교-직), "D-D" (직-직)
+const NEUTRAL_KIND_LABEL = Object.freeze({
+  "A-A": "A-A (교-교)",
+  "A-D": "A-D (교-직)",
+  "D-D": "D-D (직-직)"
+});
+
+function nsKindLabel(kind) {
+  return NEUTRAL_KIND_LABEL[kind] || "A-A (교-교)";
+}
+
 const neutralSections = {
   gyeongbu: [
-    { start: 18.0, end: 18.025, limit: 220, name: "영등포-안양 절연구간" },
-    { start: 85.0, end: 85.025, limit: 330, name: "평택-천안 절연구간" },
-    { start: 195.0, end: 195.03, limit: 330, name: "옥천-영동 절연구간" },
-    { start: 315.0, end: 315.025, limit: 330, name: "신동-대구 절연구간" },
-    { start: 380.0, end: 380.02, limit: 330, name: "아화-경주 절연구간" }
+    { start: 18.0, end: 18.025, limit: 120, kind: "A-A", name: "영등포-안양 절연구간" },
+    { start: 50.0, end: 50.025, limit: 110, kind: "A-D", name: "수원-오산 교직전환 절연구간" },
+    { start: 65.0, end: 65.025, limit: 110, kind: "D-D", name: "오산-평택 직류 절연구간" },
+    { start: 85.0, end: 85.025, limit: 160, kind: "A-A", name: "평택-천안 절연구간" },
+    { start: 195.0, end: 195.03, limit: 160, kind: "A-A", name: "옥천-영동 절연구간" },
+    { start: 315.0, end: 315.025, limit: 150, kind: "A-A", name: "신동-대구 절연구간" },
+    { start: 380.0, end: 380.02, limit: 140, kind: "A-A", name: "아화-경주 절연구간" }
   ],
   honam: [
-    { start: 13.0, end: 13.025, limit: 150, name: "영등포-광명 절연구간" },
-    { start: 150.0, end: 150.025, limit: 330, name: "오송-공주 절연구간" },
-    { start: 230.0, end: 230.025, limit: 330, name: "익산-정읍 절연구간" }
+    { start: 13.0, end: 13.025, limit: 120, kind: "A-A", name: "영등포-광명 절연구간" },
+    { start: 80.0, end: 80.025, limit: 110, kind: "A-D", name: "광명-오송 교직전환 절연구간" },
+    { start: 105.0, end: 105.025, limit: 110, kind: "D-D", name: "광명-오송 직류 절연구간" },
+    { start: 150.0, end: 150.025, limit: 160, kind: "A-A", name: "오송-공주 절연구간" },
+    { start: 230.0, end: 230.025, limit: 150, kind: "A-A", name: "익산-정읍 절연구간" }
   ],
   jeolla: [
-    { start: 13.0, end: 13.025, limit: 120, name: "영등포-광명 절연구간" },
-    { start: 220.0, end: 220.025, limit: 150, name: "익산-전주 절연구간" },
-    { start: 320.0, end: 320.025, limit: 150, name: "곡성-순천 절연구간" }
+    { start: 13.0, end: 13.025, limit: 120, kind: "A-A", name: "영등포-광명 절연구간" },
+    { start: 80.0, end: 80.025, limit: 110, kind: "A-D", name: "광명-오송 교직전환 절연구간" },
+    { start: 105.0, end: 105.025, limit: 110, kind: "D-D", name: "광명-오송 직류 절연구간" },
+    { start: 220.0, end: 220.025, limit: 150, kind: "A-A", name: "익산-전주 절연구간" },
+    { start: 320.0, end: 320.025, limit: 140, kind: "A-A", name: "곡성-순천 절연구간" }
   ],
   gyeongjeon: [
-    { start: 150.0, end: 150.025, limit: 330, name: "오송-대전 절연구간" },
-    { start: 350.0, end: 350.025, limit: 150, name: "동대구-밀양 절연구간" }
+    { start: 80.0, end: 80.025, limit: 110, kind: "A-D", name: "천안아산-오송 교직전환 절연구간" },
+    { start: 105.0, end: 105.025, limit: 110, kind: "D-D", name: "천안아산-오송 직류 절연구간" },
+    { start: 150.0, end: 150.025, limit: 160, kind: "A-A", name: "오송-대전 절연구간" },
+    { start: 350.0, end: 350.025, limit: 140, kind: "A-A", name: "동대구-밀양 절연구간" }
   ],
   donghae: [
-    { start: 150.0, end: 150.025, limit: 330, name: "오송-대전 절연구간" },
-    { start: 320.0, end: 320.025, limit: 270, name: "동대구-서경주 절연구간" }
+    { start: 80.0, end: 80.025, limit: 110, kind: "A-D", name: "천안아산-오송 교직전환 절연구간" },
+    { start: 105.0, end: 105.025, limit: 110, kind: "D-D", name: "천안아산-오송 직류 절연구간" },
+    { start: 150.0, end: 150.025, limit: 160, kind: "A-A", name: "오송-대전 절연구간" },
+    { start: 320.0, end: 320.025, limit: 140, kind: "A-A", name: "동대구-서경주 절연구간" }
   ],
   yangyang: [
-    { start: 25.0, end: 25.025, limit: 130, name: "청량리-덕소 절연구간" },
-    { start: 125.0, end: 125.025, limit: 150, name: "동홍천-인제상남 절연구간" }
+    { start: 25.0, end: 25.025, limit: 130, kind: "A-A", name: "청량리-덕소 절연구간" },
+    { start: 50.0, end: 50.025, limit: 110, kind: "A-D", name: "마석-가평설악 교직전환 절연구간" },
+    { start: 72.0, end: 72.025, limit: 110, kind: "D-D", name: "가평설악-춘천조양 직류 절연구간" },
+    { start: 125.0, end: 125.025, limit: 150, kind: "A-A", name: "동홍천-인제상남 절연구간" }
   ],
   sokcho: [
-    { start: 25.0, end: 25.025, limit: 130, name: "청량리-덕소 절연구간" },
-    { start: 125.0, end: 125.025, limit: 150, name: "동홍천-인제상남 절연구간" }
+    { start: 25.0, end: 25.025, limit: 130, kind: "A-A", name: "청량리-덕소 절연구간" },
+    { start: 50.0, end: 50.025, limit: 110, kind: "A-D", name: "마석-가평설악 교직전환 절연구간" },
+    { start: 72.0, end: 72.025, limit: 110, kind: "D-D", name: "가평설악-춘천조양 직류 절연구간" },
+    { start: 125.0, end: 125.025, limit: 150, kind: "A-A", name: "동홍천-인제상남 절연구간" }
   ],
   gangneung: [
-    { start: 25.0, end: 25.025, limit: 130, name: "청량리-덕소 절연구간" },
-    { start: 175.0, end: 175.025, limit: 140, name: "인제상남-주문진 절연구간" }
+    { start: 25.0, end: 25.025, limit: 130, kind: "A-A", name: "청량리-덕소 절연구간" },
+    { start: 50.0, end: 50.025, limit: 110, kind: "A-D", name: "마석-가평설악 교직전환 절연구간" },
+    { start: 72.0, end: 72.025, limit: 110, kind: "D-D", name: "가평설악-춘천조양 직류 절연구간" },
+    { start: 175.0, end: 175.025, limit: 140, kind: "A-A", name: "인제상남-주문진 절연구간" }
   ],
   jungang: [
-    { start: 25.0, end: 25.025, limit: 130, name: "청량리-덕소 절연구간" },
-    { start: 125.0, end: 125.02, limit: 270, name: "원주-제천 절연구간" },
-    { start: 230.0, end: 230.02, limit: 270, name: "안동-의성 절연구간" },
-    { start: 265.0, end: 265.025, limit: 170, name: "탑리-화본 절연구간" }
+    { start: 25.0, end: 25.025, limit: 130, kind: "A-A", name: "청량리-덕소 절연구간" },
+    { start: 50.0, end: 50.025, limit: 110, kind: "A-D", name: "덕소-양평 교직전환 절연구간" },
+    { start: 67.0, end: 67.025, limit: 110, kind: "D-D", name: "양평-용문 직류 절연구간" },
+    { start: 125.0, end: 125.025, limit: 140, kind: "A-A", name: "원주-제천 절연구간" },
+    { start: 265.0, end: 265.025, limit: 140, kind: "A-A", name: "탑리-화본 절연구간" }
   ],
   nambu_naeryuk: [
-    { start: 18.0, end: 18.025, limit: 120, name: "영등포-안양 절연구간" },
-    { start: 195.0, end: 195.025, limit: 160, name: "옥천-영동 절연구간" },
-    { start: 325.0, end: 325.025, limit: 150, name: "합천-진주 절연구간" }
+    { start: 18.0, end: 18.025, limit: 120, kind: "A-A", name: "영등포-안양 절연구간" },
+    { start: 50.0, end: 50.025, limit: 110, kind: "A-D", name: "수원-오산 교직전환 절연구간" },
+    { start: 65.0, end: 65.025, limit: 110, kind: "D-D", name: "오산-평택 직류 절연구간" },
+    { start: 195.0, end: 195.025, limit: 160, kind: "A-A", name: "옥천-영동 절연구간" },
+    { start: 325.0, end: 325.025, limit: 150, kind: "A-A", name: "합천-진주 절연구간" }
   ]
 };
 
@@ -490,12 +531,12 @@ const routes = {
       makeStation("천안아산",96.5,330,6*3600+10*60,6*3600+13*60,"side_island_6"),
       makeStation("오송",131.5,330,6*3600+30*60,6*3600+33*60,"side_island_6"),
       makeStation("대전",166.3,330,6*3600+50*60,6*3600+55*60,"hsr_daejeon"),
-      makeStation("동대구",293.1,150,7*3600+40*60,7*3600+45*60,"hsr_dongdaegu"),
-      makeStation("밀양",381.6,150,8*3600+23*60,8*3600+28*60,"island_4"),
-      makeStation("창원중앙",417.2,150,8*3600+50*60,8*3600+53*60,"island_2"),
-      makeStation("창원",420.8,150,8*3600+56*60,8*3600+59*60,"island_2"),
-      makeStation("마산",426.4,150,9*3600+8*60,9*3600+13*60,"island_4"),
-      makeStation("진주",452.0,150,9*3600+32*60,10*3600,"island_4")
+      makeStation("동대구",293.1,330,7*3600+40*60,7*3600+45*60,"hsr_dongdaegu"),
+      makeStation("밀양",381.6,330,8*3600+23*60,8*3600+28*60,"island_4"),
+      makeStation("창원중앙",417.2,330,8*3600+50*60,8*3600+53*60,"island_2"),
+      makeStation("창원",420.8,330,8*3600+56*60,8*3600+59*60,"island_2"),
+      makeStation("마산",426.4,330,9*3600+8*60,9*3600+13*60,"island_4"),
+      makeStation("진주",452.0,330,9*3600+32*60,10*3600,"island_4")
     ],
     majorMarks: [{n:"서울",k:0},{n:"대전",k:166.3},{n:"동대구",k:293.1},{n:"밀양",k:381.6},{n:"마산",k:426.4},{n:"진주",k:452.0}]
   },
@@ -508,8 +549,8 @@ const routes = {
       makeStation("오송",131.5,330,6*3600+35*60,6*3600+38*60,"side_island_6"),
       makeStation("대전",166.3,330,6*3600+55*60,7*3600+0*60,"hsr_daejeon"),
       makeStation("동대구",293.1,330,7*3600+45*60,7*3600+50*60,"hsr_dongdaegu"),
-      makeStation("서경주",342.3,270,8*3600+20*60,8*3600+23*60,"island_4"),
-      makeStation("포항",365.0,270,8*3600+40*60,9*3600,"island_4")
+      makeStation("서경주",342.3,330,8*3600+20*60,8*3600+23*60,"island_4"),
+      makeStation("포항",365.0,330,8*3600+40*60,9*3600,"island_4")
     ],
     majorMarks: [{n:"서울",k:0},{n:"대전",k:166.3},{n:"동대구",k:293.1},{n:"포항",k:365.0}]
   },
@@ -629,6 +670,8 @@ let maxLimitSpeed = 330;
 
 let speed = 0, distance = 0, direction = 0, power = 0;
 let vcb = false, pantograph = false, dieselEngine = false;
+let acdcMode = "AC"; // 광역선 교직전환 모드 ("AC" | "DC")
+let lastAdSwitchKey = "";
 let propaneSecLeft = PROPANE_MAX_SEC;
 
 let signalMode = "ATC";
@@ -647,7 +690,7 @@ let LEN = activeRoute.len;
 let stations = activeRoute.stations;
 const signalStationPlatform = Object.freeze({ key: defaultStationTrackKeys["신호장"] });
 let lastAutoYardIndex = null;
-const yardOccupancyMap = new Map();
+const yardSlotOwnerMap = new Map();
 
 const trains = [];
 const heldKeys = new Set();
@@ -737,6 +780,21 @@ function isHighSpeedTrain(type) {
 
 function isDieselTrain(type) {
   return type === "무궁화호 II";
+}
+
+function isMetroTrain(type) {
+  return METRO_TYPES.has(type);
+}
+
+function toggleAcdcMode() {
+  initAudio();
+  if (!isMetroTrain(userTrainType)) {
+    log("교직전환(AC/DC)은 광역선 차종에서만 사용할 수 있습니다.");
+    return;
+  }
+  acdcMode = acdcMode === "AC" ? "DC" : "AC";
+  log(`교직전환 완료 · 현재 전원 방식: ${acdcMode} (${acdcMode === "AC" ? "교류" : "직류"})`);
+  render();
 }
 
 function checkPowerReady() {
@@ -848,17 +906,22 @@ function updateTrainTypeAndNo() {
   $("timetableTitle").textContent = `시간표 · ${userTrainId}`;
 
   const dieselMode = isDieselTrain(userTrainType);
+  const metroMode = isMetroTrain(userTrainType);
   $("powerSysLabel1").textContent = dieselMode ? "프로판엔진" : "VCB";
   $("powerSysLabel2").textContent = dieselMode ? "환원기" : "팬터그래프";
   $("thirdSysBox").style.display = dieselMode ? "block" : "none";
   $("dieselButton").style.display = dieselMode ? "inline-block" : "none";
   $("propaneInfoBox").style.display = dieselMode ? "block" : "none";
+  $("acdcSysBox").style.display = metroMode ? "block" : "none";
+  $("acdcButton").style.display = metroMode ? "inline-block" : "none";
   $("vcbButton").textContent = dieselMode ? "O · 프로판엔진" : "O · VCB";
   $("pantButton").textContent = dieselMode ? "P · 환원기" : "P · 팬터그래프";
   $("dieselButton").textContent = "I · 디젤엔진";
   $("controlKeyGuide").textContent = dieselMode
     ? "P5: +1.8 km/h/s · B5: −1.8 km/h/s · O: 프로판 · P: 환원기 · I: 디젤 · Space: 경계"
-    : "P5: +1.8 km/h/s · B5: −1.8 km/h/s · Space: 경계 페달 · T: 추월 모드";
+    : metroMode
+      ? "P5: +1.8 km/h/s · B5: −1.8 km/h/s · G: 교직전환(AC/DC) · Space: 경계 · T: 추월 모드"
+      : "P5: +1.8 km/h/s · B5: −1.8 km/h/s · Space: 경계 페달 · T: 추월 모드";
 }
 
 function setSignalMode(mode) {
@@ -889,14 +952,14 @@ function saveGameData() {
     userTrainId,
     currentRouteKey,
     speed, distance, direction, power,
-    vcb, pantograph, dieselEngine, propaneSecLeft,
+    vcb, pantograph, dieselEngine, acdcMode, propaneSecLeft,
     signalMode, atsAckPending,
     emergency, leftDoor, rightDoor, allowL, allowR,
     turnout, stationIndex, arrived,
     overtakeMode, targetGap, notchLabel
   };
   localStorage.setItem("err_save_data", JSON.stringify(data));
-  log("게임 데이터가 저장되었습니다. (역 배선도는 고정 유지)");
+  log("게임 데이터가 저장되었습니다. (교직전환 및 절연구간 정보 포함)");
 }
 
 function loadGameData() {
@@ -927,6 +990,8 @@ function loadGameData() {
     vcb = Boolean(data.vcb);
     pantograph = Boolean(data.pantograph);
     dieselEngine = Boolean(data.dieselEngine);
+    acdcMode = data.acdcMode === "DC" ? "DC" : "AC";
+    lastAdSwitchKey = "";
     propaneSecLeft = data.propaneSecLeft !== undefined ? Number(data.propaneSecLeft) : PROPANE_MAX_SEC;
     signalMode = data.signalMode || "ATC";
     atsAckPending = Boolean(data.atsAckPending);
@@ -956,7 +1021,7 @@ function loadGameData() {
     updateTrack();
     updateStationTrackDiagram();
     render();
-    log("저장된 게임을 불러왔습니다. (역 배선도는 고정 유지)");
+    log("저장된 게임을 불러왔습니다.");
   } catch (_) {
     log("저장된 데이터를 불러오는 중 오류가 발생했습니다.");
   }
@@ -983,6 +1048,7 @@ function applyStartPoint(km) {
     return;
   }
   distance = km;
+  lastAdSwitchKey = "";
   arrived = distance >= LEN;
   stationIndex = 0;
   for (let i = 0; i < stations.length; i++) {
@@ -1003,6 +1069,7 @@ function changeRoute(key) {
   activeRoute = routes[key];
   LEN = activeRoute.len;
   stations = activeRoute.stations;
+  lastAdSwitchKey = "";
 
   if (distance > LEN) distance = LEN;
   arrived = distance >= LEN;
@@ -1363,13 +1430,13 @@ function updateStationTrackDiagram() {
   const isSignal = st.isSignal;
   const pattern = resolvePattern(st.platformKey);
   const now = deviceSeconds();
-  const nearby = [];
+  const nearbyMap = new Map();
 
   if (!isSignal) {
     for (const t of trains) {
       const state = getTrainState(t, now);
       if (state.active && Math.abs(state.km - st.km) <= 1.0) {
-        nearby.push({
+        nearbyMap.set(t.id, {
           id: t.id, kind: "other", km: state.km, delta: state.km - st.km,
           detail: Math.abs(state.km - st.km) <= 0.04 ? "정차 중" : (state.km < st.km ? "역 접근 중" : "역 통과/출발"),
           departure: t.departure
@@ -1377,7 +1444,7 @@ function updateStationTrackDiagram() {
       }
     }
     if (Math.abs(distance - st.km) <= 1.0) {
-      nearby.push({
+      nearbyMap.set(userTrainId, {
         id: userTrainId, kind: "own", km: distance, delta: distance - st.km,
         detail: Math.abs(distance - st.km) <= 0.04 && speed < 1.5 ? "정차 중" : (distance < st.km ? "역 접근 중" : "역 통과/출발"),
         departure: now
@@ -1385,39 +1452,38 @@ function updateStationTrackDiagram() {
     }
   }
 
-  nearby.sort((a, b) => Math.abs(a.delta) - Math.abs(b.delta) || a.departure - b.departure);
   const platformCount = (pattern.match(/-/g) || []).length;
   const railCount = (pattern.match(/\|/g) || []).length;
   const capacity = railCount;
 
-  // 역 구내 선로 칸 점유 고정: 1km 밖으로 빠질 때까지 배정된 선로 칸 유지
   const yardKey = `${currentRouteKey}:${isSignal ? "signal" : st.idx}`;
-  let slots = yardOccupancyMap.get(yardKey);
-  if (!slots || slots.length !== capacity) {
-    slots = Array.from({ length: capacity }, () => null);
-    yardOccupancyMap.set(yardKey, slots);
+  let slotIds = yardSlotOwnerMap.get(yardKey);
+  if (!slotIds || slotIds.length !== capacity) {
+    slotIds = Array.from({ length: capacity }, () => null);
+    yardSlotOwnerMap.set(yardKey, slotIds);
   }
 
-  const nearbyMap = new Map(nearby.map(item => [item.id, item]));
-  for (let i = 0; i < slots.length; i++) {
-    const cur = slots[i];
-    if (cur && !nearbyMap.has(cur.id)) {
-      slots[i] = null;
-    } else if (cur && nearbyMap.has(cur.id)) {
-      slots[i] = nearbyMap.get(cur.id);
+  const assigned = Array.from({ length: capacity }, (_, i) => {
+    const lockedId = slotIds[i];
+    if (lockedId && nearbyMap.has(lockedId)) {
+      return nearbyMap.get(lockedId);
     }
-  }
+    slotIds[i] = null;
+    return null;
+  });
 
-  const alreadyAssignedIds = new Set(slots.filter(Boolean).map(item => item.id));
-  for (const item of nearby) {
-    if (alreadyAssignedIds.has(item.id)) continue;
-    const emptyIdx = slots.findIndex(s => s === null);
+  const alreadyLockedIds = new Set(slotIds.filter(Boolean));
+  const candidates = [...nearbyMap.values()]
+    .filter(item => !alreadyLockedIds.has(item.id))
+    .sort((a, b) => Math.abs(a.delta) - Math.abs(b.delta) || a.departure - b.departure);
+
+  for (const item of candidates) {
+    const emptyIdx = slotIds.findIndex(v => v === null);
     if (emptyIdx < 0) break;
-    slots[emptyIdx] = item;
-    alreadyAssignedIds.add(item.id);
+    slotIds[emptyIdx] = item.id;
+    assigned[emptyIdx] = item;
   }
 
-  const assigned = slots;
   const occupiedCount = assigned.filter(Boolean).length;
 
   $("platformFixedBadge").textContent = `고정 배선 (${st.platformKey}) · 승강장 ${platformCount}개 · 일반선로 | ${railCount}개`;
@@ -1478,7 +1544,7 @@ function updateStationTrackDiagram() {
   }
 
   $("stationTrackStatus").textContent =
-    `${activeRoute.name} · ${st.name} (${st.platformKey}) · 승강장 ${platformCount}개 · 일반선로 | ${railCount}개 · 최대 진입 가능 열차 ${capacity}대 · 반경 1km 내 열차 ${nearby.length}편 · 점유 고정 ${occupiedCount}대${isSignal ? " · 신호장 선택 상태" : ""}`;
+    `${activeRoute.name} · ${st.name} (${st.platformKey}) · 승강장 ${platformCount}개 · 일반선로 | ${railCount}개 · 최대 진입 가능 열차 ${capacity}대 · 반경 1km 내 열차 ${nearbyMap.size}편 · 점유 고정 ${occupiedCount}대${isSignal ? " · 신호장 선택 상태" : ""}`;
 }
 
 function updateTrack() {
@@ -1489,11 +1555,13 @@ function updateTrack() {
   nsList.forEach(ns => {
     const nm = document.createElement("div");
     nm.className = "neutral-mark";
+    if (ns.kind === "A-D") nm.classList.add("ad");
+    else if (ns.kind === "D-D") nm.classList.add("dd");
     const leftPct = (ns.start / LEN) * 100;
     const widthPct = Math.max(0.6, ((ns.end - ns.start) / LEN) * 100);
     nm.style.left = `${leftPct}%`;
     nm.style.width = `${widthPct}%`;
-    nm.title = `절연구간: ${ns.name} (${ns.start}~${ns.end} km · 통과제한 ${ns.limit} km/h)`;
+    nm.title = `절연구간 [${nsKindLabel(ns.kind)}]: ${ns.name} (${ns.start}~${ns.end} km · 통과제한 ${ns.limit} km/h)`;
     box.appendChild(nm);
   });
 
@@ -1545,36 +1613,38 @@ function render() {
   const nStateEl = $("neutralState");
   if (nInfo.active) {
     const passLimit = nInfo.active.limit ?? secLimit;
+    const kindText = nsKindLabel(nInfo.active.kind);
     const safeNeutral = power <= 0;
     const overPassSpeed = speed > passLimit + 1;
-    nDistEl.textContent = `절연구간 통과 중! (${nInfo.active.name} · 통과제한 ${passLimit} km/h)`;
+    nDistEl.textContent = `절연구간 [${kindText}] 통과 중! (${nInfo.active.name} · 통과제한 ${passLimit} km/h)`;
     nDistEl.className = (!safeNeutral || overPassSpeed) ? "bad" : "good";
     if (!safeNeutral) {
-      nStateEl.textContent = `고장 위험! N/제동 · 제한 ${passLimit} km/h`;
+      nStateEl.textContent = `${kindText} · 고장 위험! N/제동 · 제한 ${passLimit} km/h`;
       nStateEl.style.background = "#943947";
     } else if (overPassSpeed) {
-      nStateEl.textContent = `통과속도 초과! (${passLimit} km/h 이하)`;
+      nStateEl.textContent = `${kindText} · 통과속도 초과! (${passLimit} km/h 이하)`;
       nStateEl.style.background = "#943947";
     } else {
-      nStateEl.textContent = `정상 통과 · 제한 ${passLimit} km/h`;
+      nStateEl.textContent = `${kindText} · 정상 통과 · 제한 ${passLimit} km/h`;
       nStateEl.style.background = "#174b3a";
     }
   } else if (nInfo.next) {
     const rem = nInfo.remain;
     const passLimit = nInfo.next.limit ?? secLimit;
+    const kindText = nsKindLabel(nInfo.next.kind);
     const remText = rem <= 1.0 ? `${Math.round(rem * 1000)} m` : `${rem.toFixed(2)} km`;
-    nDistEl.textContent = `${remText} 남음 (${nInfo.next.name} · 통과제한 ${passLimit} km/h)`;
+    nDistEl.textContent = `${remText} 남음 · [${kindText}] ${nInfo.next.name} (통과제한 ${passLimit} km/h)`;
     if (rem <= 1.0) {
       nDistEl.className = "bad";
-      nStateEl.textContent = `중립/제동 · 통과제한 ${passLimit} km/h`;
+      nStateEl.textContent = `${kindText} · 중립/제동 · 제한 ${passLimit} km/h`;
       nStateEl.style.background = "#943947";
     } else if (rem <= 3.0) {
       nDistEl.className = "warntext";
-      nStateEl.textContent = `전방 접근 · 통과제한 ${passLimit} km/h`;
+      nStateEl.textContent = `${kindText} · 전방 접근 · 제한 ${passLimit} km/h`;
       nStateEl.style.background = "#8a5d25";
     } else {
       nDistEl.className = "good";
-      nStateEl.textContent = `통과제한 ${passLimit} km/h`;
+      nStateEl.textContent = `${kindText} · 제한 ${passLimit} km/h`;
       nStateEl.style.background = "#27364a";
     }
   } else {
@@ -1599,6 +1669,12 @@ function render() {
   $("notch").textContent = notchLabel;
   $("limit").textContent = `${secLimit} km/h`;
   $("vehLimit").textContent = `${maxLimitSpeed} km/h`;
+
+  if (isMetroTrain(userTrainType)) {
+    $("acdcMode").textContent = acdcMode === "DC" ? "DC (직류)" : "AC (교류)";
+    $("acdcMode").className = acdcMode === "DC" ? "warntext" : "good";
+    $("acdcButton").classList.toggle("active", acdcMode === "DC");
+  }
 
   if (isDieselTrain(userTrainType)) {
     $("vcb").textContent = vcb ? "ON" : "OFF";
@@ -1667,7 +1743,7 @@ function handleNeutralFault(ns) {
   const prev = prevStationObj();
   playWarningSound();
   stopWarningSound();
-  alert(`⚠️ 차량 고장!\n${ns.name}(통과제한 ${ns.limit} km/h)을(를) 중립(N) 또는 제동단이 아닌 역행(${notchLabel}) 상태로 통과했습니다.\n직전 역인 '${prev.name}'(${prev.km} km)으로 돌아갑니다.`);
+  alert(`⚠️ 차량 고장!\n${ns.name} [${nsKindLabel(ns.kind)} · 통과제한 ${ns.limit} km/h]을(를) 중립(N) 또는 제동단이 아닌 역행(${notchLabel}) 상태로 통과했습니다.\n직전 역인 '${prev.name}'(${prev.km} km)으로 돌아갑니다.`);
 
   distance = prev.km;
   speed = 0;
@@ -1678,7 +1754,7 @@ function handleNeutralFault(ns) {
   stationIndex = stations.findIndex(s => s.name === prev.name);
   if (stationIndex < 0) stationIndex = 0;
   lastAutoYardIndex = null;
-  log(`[차량 고장] ${ns.name} 역행 통과 → ${prev.name}역 복귀`);
+  log(`[차량 고장] ${ns.name} [${ns.kind}] 역행 통과 → ${prev.name}역 복귀`);
 }
 
 function tick(now) {
@@ -1761,11 +1837,21 @@ function tick(now) {
     distance = Math.max(0, Math.min(LEN, distance + direction * speed / 3600 * dt));
   }
 
-  // 절연구간 통과 판정: 중립(N, power===0) 또는 제동단(B1~B5, EB, power<0)은 허용, 역행(power>0)은 고장
+  // 절연구간 통과 판정 (A-A 교-교, A-D 교-직, D-D 직-직): 중립(N) 또는 제동단 허용, 역행은 고장
   const nInfo = getNeutralInfo();
   if (nInfo.active && !isDieselTrain(userTrainType) && speed > 0.1) {
     if (power > 0) {
       handleNeutralFault(nInfo.active);
+    } else if (isMetroTrain(userTrainType) && nInfo.active.kind === "A-D") {
+      const switchKey = `${currentRouteKey}:${nInfo.active.start}`;
+      if (lastAdSwitchKey !== switchKey) {
+        lastAdSwitchKey = switchKey;
+        const nextMode = direction >= 0 ? "DC" : "AC";
+        if (acdcMode !== nextMode) {
+          acdcMode = nextMode;
+          log(`[교직전환] ${nInfo.active.name} (A-D) 통과 · ${acdcMode} 전원 전환`);
+        }
+      }
     }
   }
 
@@ -1842,9 +1928,9 @@ function notchDown() {
 }
 
 $("routeSelect").addEventListener("change", e => { initAudio(); changeRoute(e.target.value); });
-$("trainTypeSelect").addEventListener("change", () => { updateTrainTypeAndNo(); updateTrack(); });
-$("customTrainType").addEventListener("input", () => { updateTrainTypeAndNo(); updateTrack(); });
-$("trainNoInput").addEventListener("input", () => { updateTrainTypeAndNo(); updateTrack(); });
+$("trainTypeSelect").addEventListener("change", () => { updateTrainTypeAndNo(); updateTrack(); render(); });
+$("customTrainType").addEventListener("input", () => { updateTrainTypeAndNo(); updateTrack(); render(); });
+$("trainNoInput").addEventListener("input", () => { updateTrainTypeAndNo(); updateTrack(); render(); });
 
 $("startStationSelect").addEventListener("change", () => {
   const st = stations[Number($("startStationSelect").value)];
@@ -1859,6 +1945,7 @@ $("reverse").addEventListener("click", () => setDirection(-1));
 $("vcbButton").addEventListener("click", toggleVCB);
 $("pantButton").addEventListener("click", togglePantograph);
 $("dieselButton").addEventListener("click", toggleDiesel);
+$("acdcButton").addEventListener("click", toggleAcdcMode);
 $("coast").addEventListener("click", () => setNotch("N"));
 $("eb").addEventListener("click", applyEmergency);
 $("release").addEventListener("click", releaseBrake);
@@ -1918,6 +2005,7 @@ document.addEventListener("keydown", e => {
   else if (k === "o") toggleVCB();
   else if (k === "p") togglePantograph();
   else if (k === "i" && isDieselTrain(userTrainType)) toggleDiesel();
+  else if (k === "g" && isMetroTrain(userTrainType)) toggleAcdcMode();
   else if (k === "c") setNotch("N");
   else if (k === "t") toggleOvertake();
   else if (k === "w") toggleDoor("L");
@@ -1937,7 +2025,7 @@ window.addEventListener("blur", () => heldKeys.clear());
 changeRoute("gyeongbu");
 populateYardStationSelect();
 updateStationTrackDiagram();
-log("시뮬레이터 시작 · 역 구내 선로 칸 점유 고정 및 절연구간 통과제한속도 적용 완료");
+log("시뮬레이터 시작 · 광역선 교직전환(AC/DC) 및 절연구간(A-A/A-D/D-D) 적용 완료");
 requestAnimationFrame(tick);
 </script>
 </body>
