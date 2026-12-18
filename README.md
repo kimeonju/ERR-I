@@ -455,6 +455,7 @@ const neutralSections = {
   ], 
   seoul_line1: [
     { start: 4.669, end: 4.735, limit: 120, kind: "A-D", name: "청량리역 접속 교직전환 절연구간" },
+    { start: 14.072, end: 14.138, limit: 120, kind: "A-D", name: "청량리역 접속 교직전환 절연구간" }
   ], 
 };
 
