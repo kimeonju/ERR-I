@@ -454,11 +454,7 @@ const neutralSections = {
     { start: 325.0, end: 325.025, limit: 150, kind: "A-A", name: "합천-진주 절연구간" }
   ], 
   seoul_line1: [
-    { start: 18.0, end: 18.025, limit: 120, kind: "A-A", name: "영등포-안양 절연구간" },
-    { start: 50.0, end: 50.025, limit: 110, kind: "A-A", name: "수원-오산 절연구간" },
-    { start: 65.0, end: 65.025, limit: 110, kind: "A-A", name: "오산-평택 절연구간" },
-    { start: 195.0, end: 195.025, limit: 160, kind: "A-A", name: "옥천-영동 절연구간" },
-    { start: 325.0, end: 325.025, limit: 150, kind: "A-A", name: "합천-진주 절연구간" }
+    { start: 4.669, end: 4.735, limit: 120, kind: "A-D", name: "청량리역 접속 교직전환 절연구간" },
   ], 
 };
 
