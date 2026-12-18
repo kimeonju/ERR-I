@@ -364,29 +364,29 @@ function makeStation(name, km, limit, arr, dep, platformKey) {
 // 절연구간 (길이 20~30m = 0.02~0.03 km · limit: 통과제한속도 km/h · 중립 N 또는 제동단 통과)
 const neutralSections = {
   gyeongbu: [
-    { start: 18.0, end: 18.025, limit: 120, name: "영등포-안양 절연구간" },
-    { start: 85.0, end: 85.025, limit: 160, name: "평택-천안 절연구간" },
-    { start: 195.0, end: 195.03, limit: 160, name: "옥천-영동 절연구간" },
-    { start: 315.0, end: 315.025, limit: 150, name: "신동-대구 절연구간" },
-    { start: 380.0, end: 380.02, limit: 140, name: "아화-경주 절연구간" }
+    { start: 18.0, end: 18.025, limit: 220, name: "영등포-안양 절연구간" },
+    { start: 85.0, end: 85.025, limit: 330, name: "평택-천안 절연구간" },
+    { start: 195.0, end: 195.03, limit: 330, name: "옥천-영동 절연구간" },
+    { start: 315.0, end: 315.025, limit: 330, name: "신동-대구 절연구간" },
+    { start: 380.0, end: 380.02, limit: 330, name: "아화-경주 절연구간" }
   ],
   honam: [
-    { start: 13.0, end: 13.025, limit: 120, name: "영등포-광명 절연구간" },
-    { start: 150.0, end: 150.025, limit: 160, name: "오송-공주 절연구간" },
-    { start: 230.0, end: 230.025, limit: 150, name: "익산-정읍 절연구간" }
+    { start: 13.0, end: 13.025, limit: 150, name: "영등포-광명 절연구간" },
+    { start: 150.0, end: 150.025, limit: 330, name: "오송-공주 절연구간" },
+    { start: 230.0, end: 230.025, limit: 330, name: "익산-정읍 절연구간" }
   ],
   jeolla: [
     { start: 13.0, end: 13.025, limit: 120, name: "영등포-광명 절연구간" },
     { start: 220.0, end: 220.025, limit: 150, name: "익산-전주 절연구간" },
-    { start: 320.0, end: 320.025, limit: 140, name: "곡성-순천 절연구간" }
+    { start: 320.0, end: 320.025, limit: 150, name: "곡성-순천 절연구간" }
   ],
   gyeongjeon: [
-    { start: 150.0, end: 150.025, limit: 160, name: "오송-대전 절연구간" },
-    { start: 350.0, end: 350.025, limit: 140, name: "동대구-밀양 절연구간" }
+    { start: 150.0, end: 150.025, limit: 330, name: "오송-대전 절연구간" },
+    { start: 350.0, end: 350.025, limit: 150, name: "동대구-밀양 절연구간" }
   ],
   donghae: [
-    { start: 150.0, end: 150.025, limit: 160, name: "오송-대전 절연구간" },
-    { start: 320.0, end: 320.025, limit: 140, name: "동대구-서경주 절연구간" }
+    { start: 150.0, end: 150.025, limit: 330, name: "오송-대전 절연구간" },
+    { start: 320.0, end: 320.025, limit: 270, name: "동대구-서경주 절연구간" }
   ],
   yangyang: [
     { start: 25.0, end: 25.025, limit: 130, name: "청량리-덕소 절연구간" },
@@ -402,8 +402,9 @@ const neutralSections = {
   ],
   jungang: [
     { start: 25.0, end: 25.025, limit: 130, name: "청량리-덕소 절연구간" },
-    { start: 125.0, end: 125.025, limit: 140, name: "원주-제천 절연구간" },
-    { start: 265.0, end: 265.025, limit: 140, name: "탑리-화본 절연구간" }
+    { start: 125.0, end: 125.02, limit: 270, name: "원주-제천 절연구간" },
+    { start: 230.0, end: 230.02, limit: 270, name: "안동-의성 절연구간" },
+    { start: 265.0, end: 265.025, limit: 170, name: "탑리-화본 절연구간" }
   ],
   nambu_naeryuk: [
     { start: 18.0, end: 18.025, limit: 120, name: "영등포-안양 절연구간" },
@@ -489,12 +490,12 @@ const routes = {
       makeStation("천안아산",96.5,330,6*3600+10*60,6*3600+13*60,"side_island_6"),
       makeStation("오송",131.5,330,6*3600+30*60,6*3600+33*60,"side_island_6"),
       makeStation("대전",166.3,330,6*3600+50*60,6*3600+55*60,"hsr_daejeon"),
-      makeStation("동대구",293.1,330,7*3600+40*60,7*3600+45*60,"hsr_dongdaegu"),
-      makeStation("밀양",381.6,330,8*3600+23*60,8*3600+28*60,"island_4"),
-      makeStation("창원중앙",417.2,330,8*3600+50*60,8*3600+53*60,"island_2"),
-      makeStation("창원",420.8,330,8*3600+56*60,8*3600+59*60,"island_2"),
-      makeStation("마산",426.4,330,9*3600+8*60,9*3600+13*60,"island_4"),
-      makeStation("진주",452.0,330,9*3600+32*60,10*3600,"island_4")
+      makeStation("동대구",293.1,150,7*3600+40*60,7*3600+45*60,"hsr_dongdaegu"),
+      makeStation("밀양",381.6,150,8*3600+23*60,8*3600+28*60,"island_4"),
+      makeStation("창원중앙",417.2,150,8*3600+50*60,8*3600+53*60,"island_2"),
+      makeStation("창원",420.8,150,8*3600+56*60,8*3600+59*60,"island_2"),
+      makeStation("마산",426.4,150,9*3600+8*60,9*3600+13*60,"island_4"),
+      makeStation("진주",452.0,150,9*3600+32*60,10*3600,"island_4")
     ],
     majorMarks: [{n:"서울",k:0},{n:"대전",k:166.3},{n:"동대구",k:293.1},{n:"밀양",k:381.6},{n:"마산",k:426.4},{n:"진주",k:452.0}]
   },
@@ -507,8 +508,8 @@ const routes = {
       makeStation("오송",131.5,330,6*3600+35*60,6*3600+38*60,"side_island_6"),
       makeStation("대전",166.3,330,6*3600+55*60,7*3600+0*60,"hsr_daejeon"),
       makeStation("동대구",293.1,330,7*3600+45*60,7*3600+50*60,"hsr_dongdaegu"),
-      makeStation("서경주",342.3,330,8*3600+20*60,8*3600+23*60,"island_4"),
-      makeStation("포항",365.0,330,8*3600+40*60,9*3600,"island_4")
+      makeStation("서경주",342.3,270,8*3600+20*60,8*3600+23*60,"island_4"),
+      makeStation("포항",365.0,270,8*3600+40*60,9*3600,"island_4")
     ],
     majorMarks: [{n:"서울",k:0},{n:"대전",k:166.3},{n:"동대구",k:293.1},{n:"포항",k:365.0}]
   },
