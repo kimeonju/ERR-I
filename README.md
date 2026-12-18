@@ -386,69 +386,69 @@ function nsKindLabel(kind) {
 
 const neutralSections = {
   gyeongbu: [
-    { start: 18.0, end: 18.025, limit: 120, kind: "A-A", name: "영등포-안양 절연구간" },
-    { start: 50.0, end: 50.025, limit: 110, kind: "A-D", name: "수원-오산 교직전환 절연구간" },
-    { start: 65.0, end: 65.025, limit: 110, kind: "D-D", name: "오산-평택 직류 절연구간" },
-    { start: 85.0, end: 85.025, limit: 160, kind: "A-A", name: "평택-천안 절연구간" },
-    { start: 195.0, end: 195.03, limit: 160, kind: "A-A", name: "옥천-영동 절연구간" },
-    { start: 315.0, end: 315.025, limit: 150, kind: "A-A", name: "신동-대구 절연구간" },
-    { start: 380.0, end: 380.02, limit: 140, kind: "A-A", name: "아화-경주 절연구간" }
+    { start: 18.0, end: 18.025, limit: 220, kind: "A-A", name: "영등포-안양 절연구간" },
+    { start: 50.0, end: 50.025, limit: 330, kind: "A-A", name: "수원-오산 절연구간" },
+    { start: 65.0, end: 65.025, limit: 330, kind: "A-A", name: "오산-평택 절연구간" },
+    { start: 85.0, end: 85.025, limit: 330, kind: "A-A", name: "평택-천안 절연구간" },
+    { start: 195.0, end: 195.03, limit: 330, kind: "A-A", name: "옥천-영동 절연구간" },
+    { start: 315.0, end: 315.025, limit: 330, kind: "A-A", name: "신동-대구 절연구간" },
+    { start: 380.0, end: 380.02, limit: 330, kind: "A-A", name: "아화-경주 절연구간" }
   ],
   honam: [
-    { start: 13.0, end: 13.025, limit: 120, kind: "A-A", name: "영등포-광명 절연구간" },
-    { start: 80.0, end: 80.025, limit: 110, kind: "A-D", name: "광명-오송 교직전환 절연구간" },
-    { start: 105.0, end: 105.025, limit: 110, kind: "D-D", name: "광명-오송 직류 절연구간" },
-    { start: 150.0, end: 150.025, limit: 160, kind: "A-A", name: "오송-공주 절연구간" },
-    { start: 230.0, end: 230.025, limit: 150, kind: "A-A", name: "익산-정읍 절연구간" }
+    { start: 13.0, end: 13.025, limit: 150, kind: "A-A", name: "영등포-광명 절연구간" },
+    { start: 80.0, end: 80.025, limit: 330, kind: "A-A", name: "광명-오송 절연구간" },
+    { start: 105.0, end: 105.025, limit: 330, kind: "A-A", name: "광명-오송 절연구간" },
+    { start: 150.0, end: 150.025, limit: 330, kind: "A-A", name: "오송-공주 절연구간" },
+    { start: 230.0, end: 230.025, limit: 330, kind: "A-A", name: "익산-정읍 절연구간" }
   ],
   jeolla: [
-    { start: 13.0, end: 13.025, limit: 120, kind: "A-A", name: "영등포-광명 절연구간" },
-    { start: 80.0, end: 80.025, limit: 110, kind: "A-D", name: "광명-오송 교직전환 절연구간" },
-    { start: 105.0, end: 105.025, limit: 110, kind: "D-D", name: "광명-오송 직류 절연구간" },
-    { start: 220.0, end: 220.025, limit: 150, kind: "A-A", name: "익산-전주 절연구간" },
-    { start: 320.0, end: 320.025, limit: 140, kind: "A-A", name: "곡성-순천 절연구간" }
+    { start: 13.0, end: 13.025, limit: 150, kind: "A-A", name: "영등포-광명 절연구간" },
+    { start: 80.0, end: 80.025, limit: 330, kind: "A-A", name: "광명-오송 절연구간" },
+    { start: 105.0, end: 105.025, limit: 330, kind: "A-A", name: "광명-오송 절연구간" },
+    { start: 220.0, end: 220.025, limit: 330, kind: "A-A", name: "익산-전주 절연구간" },
+    { start: 320.0, end: 320.025, limit: 330, kind: "A-A", name: "곡성-순천 절연구간" }
   ],
   gyeongjeon: [
-    { start: 80.0, end: 80.025, limit: 110, kind: "A-D", name: "천안아산-오송 교직전환 절연구간" },
-    { start: 105.0, end: 105.025, limit: 110, kind: "D-D", name: "천안아산-오송 직류 절연구간" },
-    { start: 150.0, end: 150.025, limit: 160, kind: "A-A", name: "오송-대전 절연구간" },
-    { start: 350.0, end: 350.025, limit: 140, kind: "A-A", name: "동대구-밀양 절연구간" }
+    { start: 80.0, end: 80.025, limit: 330, kind: "A-A", name: "천안아산-오송 절연구간" },
+    { start: 105.0, end: 105.025, limit: 330, kind: "A-A", name: "천안아산-오송 절연구간" },
+    { start: 150.0, end: 150.025, limit: 330, kind: "A-A", name: "오송-대전 절연구간" },
+    { start: 350.0, end: 350.025, limit: 150, kind: "A-A", name: "동대구-밀양 절연구간" }
   ],
   donghae: [
-    { start: 80.0, end: 80.025, limit: 110, kind: "A-D", name: "천안아산-오송 교직전환 절연구간" },
-    { start: 105.0, end: 105.025, limit: 110, kind: "D-D", name: "천안아산-오송 직류 절연구간" },
+    { start: 80.0, end: 80.025, limit: 330, kind: "A-A", name: "천안아산-오송 절연구간" },
+    { start: 105.0, end: 105.025, limit: 330, kind: "A-A", name: "천안아산-오송 절연구간" },
     { start: 150.0, end: 150.025, limit: 160, kind: "A-A", name: "오송-대전 절연구간" },
     { start: 320.0, end: 320.025, limit: 140, kind: "A-A", name: "동대구-서경주 절연구간" }
   ],
   yangyang: [
     { start: 25.0, end: 25.025, limit: 130, kind: "A-A", name: "청량리-덕소 절연구간" },
-    { start: 50.0, end: 50.025, limit: 110, kind: "A-D", name: "마석-가평설악 교직전환 절연구간" },
-    { start: 72.0, end: 72.025, limit: 110, kind: "D-D", name: "가평설악-춘천조양 직류 절연구간" },
-    { start: 125.0, end: 125.025, limit: 150, kind: "A-A", name: "동홍천-인제상남 절연구간" }
+    { start: 50.0, end: 50.025, limit: 200, kind: "A-A", name: "마석-가평설악 절연구간" },
+    { start: 72.0, end: 72.025, limit: 200, kind: "A-A", name: "가평설악-춘천조양 절연구간" },
+    { start: 125.0, end: 125.025, limit: 200, kind: "A-A", name: "동홍천-인제상남 절연구간" }
   ],
   sokcho: [
     { start: 25.0, end: 25.025, limit: 130, kind: "A-A", name: "청량리-덕소 절연구간" },
-    { start: 50.0, end: 50.025, limit: 110, kind: "A-D", name: "마석-가평설악 교직전환 절연구간" },
-    { start: 72.0, end: 72.025, limit: 110, kind: "D-D", name: "가평설악-춘천조양 직류 절연구간" },
-    { start: 125.0, end: 125.025, limit: 150, kind: "A-A", name: "동홍천-인제상남 절연구간" }
+    { start: 50.0, end: 50.025, limit: 200, kind: "A-A", name: "마석-가평설악 절연구간" },
+    { start: 72.0, end: 72.025, limit: 200, kind: "A-A", name: "가평설악-춘천조양 절연구간" },
+    { start: 125.0, end: 125.025, limit: 200, kind: "A-A", name: "동홍천-인제상남 절연구간" }
   ],
   gangneung: [
     { start: 25.0, end: 25.025, limit: 130, kind: "A-A", name: "청량리-덕소 절연구간" },
-    { start: 50.0, end: 50.025, limit: 110, kind: "A-D", name: "마석-가평설악 교직전환 절연구간" },
-    { start: 72.0, end: 72.025, limit: 110, kind: "D-D", name: "가평설악-춘천조양 직류 절연구간" },
+    { start: 50.0, end: 50.025, limit: 110, kind: "A-A", name: "마석-가평설악 절연구간" },
+    { start: 72.0, end: 72.025, limit: 110, kind: "A-A", name: "가평설악-춘천조양 절연구간" },
     { start: 175.0, end: 175.025, limit: 140, kind: "A-A", name: "인제상남-주문진 절연구간" }
   ],
   jungang: [
     { start: 25.0, end: 25.025, limit: 130, kind: "A-A", name: "청량리-덕소 절연구간" },
-    { start: 50.0, end: 50.025, limit: 110, kind: "A-D", name: "덕소-양평 교직전환 절연구간" },
-    { start: 67.0, end: 67.025, limit: 110, kind: "D-D", name: "양평-용문 직류 절연구간" },
+    { start: 50.0, end: 50.025, limit: 110, kind: "A-A", name: "덕소-양평 절연구간" },
+    { start: 67.0, end: 67.025, limit: 110, kind: "A-A", name: "양평-용문 절연구간" },
     { start: 125.0, end: 125.025, limit: 140, kind: "A-A", name: "원주-제천 절연구간" },
     { start: 265.0, end: 265.025, limit: 140, kind: "A-A", name: "탑리-화본 절연구간" }
   ],
   nambu_naeryuk: [
     { start: 18.0, end: 18.025, limit: 120, kind: "A-A", name: "영등포-안양 절연구간" },
-    { start: 50.0, end: 50.025, limit: 110, kind: "A-D", name: "수원-오산 교직전환 절연구간" },
-    { start: 65.0, end: 65.025, limit: 110, kind: "D-D", name: "오산-평택 직류 절연구간" },
+    { start: 50.0, end: 50.025, limit: 110, kind: "A-A", name: "수원-오산 절연구간" },
+    { start: 65.0, end: 65.025, limit: 110, kind: "A-A", name: "오산-평택 절연구간" },
     { start: 195.0, end: 195.025, limit: 160, kind: "A-A", name: "옥천-영동 절연구간" },
     { start: 325.0, end: 325.025, limit: 150, kind: "A-A", name: "합천-진주 절연구간" }
   ]
