@@ -147,6 +147,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <option value="gangneung">강릉선 (서울 ~ 강릉)</option>
 <option value="jungang">중앙선 (서울 ~ 영천)</option>
 <option value="nambu_naeryuk">남부내륙선 (서울 ~ 거제)</option>
+<option value="seoul_line1">서울1호선 (광운대 ~ 서울)</option>
 </select>
 </div>
 </div>
@@ -451,7 +452,14 @@ const neutralSections = {
     { start: 65.0, end: 65.025, limit: 110, kind: "A-A", name: "오산-평택 절연구간" },
     { start: 195.0, end: 195.025, limit: 160, kind: "A-A", name: "옥천-영동 절연구간" },
     { start: 325.0, end: 325.025, limit: 150, kind: "A-A", name: "합천-진주 절연구간" }
-  ]
+  ], 
+  seoul_line1: [
+    { start: 18.0, end: 18.025, limit: 120, kind: "A-A", name: "영등포-안양 절연구간" },
+    { start: 50.0, end: 50.025, limit: 110, kind: "A-A", name: "수원-오산 절연구간" },
+    { start: 65.0, end: 65.025, limit: 110, kind: "A-A", name: "오산-평택 절연구간" },
+    { start: 195.0, end: 195.025, limit: 160, kind: "A-A", name: "옥천-영동 절연구간" },
+    { start: 325.0, end: 325.025, limit: 150, kind: "A-A", name: "합천-진주 절연구간" }
+  ], 
 };
 
 const routes = {
@@ -655,6 +663,26 @@ const routes = {
       makeStation("거제",390.0,330,9*3600+40*60,10*3600,"island_4")
     ],
     majorMarks: [{n:"서울",k:0},{n:"수원",k:41.5},{n:"대전",k:166.3},{n:"김천",k:253.8},{n:"진주",k:355.0},{n:"거제",k:390.0}]
+  }, 
+  seoul_line1: {
+    name: "서울1호선", startName: "광운대", endName: "서울", len: 13.4, startHour: 5, startMinute: 0,
+    stations: [
+      makeStation("광운대",0,110,4*3600+50*60,5*3600,"island_2"),
+      makeStation("신이문",2.5,110,5*3600+6*60,5*3600+6*60+30,"side_2"),
+      makeStation("외대앞",3.3,110,5*3600+9*60,5*3600+9*60+30,"side_2"),
+      makeStation("회기",4.1,330,5*3600+12*60,5*3600+12*60+30,"side_2"),
+      makeStation("청량리",5.5,330,6*3600+15*60,6*3600+15*60+30,"island_2"),
+      makeStation("제기동",6.5,330,6*3600+18*60,6*3600+18*60+30,"side_2"),
+      makeStation("신설동",7.4,330,6*3600+21*60,6*3600+21*60+30,"side_2"),
+      makeStation("동묘앞",8.1,330,6*3600+24*60,6*3600+24*60+30,"side_2"),
+      makeStation("동대문",8.7,330,7*3600+27*60,7*3600+27*60+30,"side_2"),
+      makeStation("종로5가",9.5,330,7*3600+30*60,7*3600+30*60+30,"side_2"),
+      makeStation("종로3가",10.4,330,7*3600+33*60,7*3600+33*60+30,"side_2"),
+      makeStation("종각",11.2,330,7*3600+36*60,8*3600+36*60+30,"side_2"),
+      makeStation("시청",12.2,330,8*3600+39*60,8*3600+39*60+30,"side_2"),
+      makeStation("서울",13.4,330,8*3600+42*60,8*3600+42*60+30,"island_2"),
+    ],
+    majorMarks: [{n:"광운대",k:0},{n:"청량리",k:5.5},{n:"종로3가",k:10.4},{n:"서울역",k:13.4}]
   }
 };
 
