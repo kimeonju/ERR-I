@@ -162,9 +162,9 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <div class="stat" id="limitBox"><small>현재 구간 제한속도</small><strong id="limit">330 km/h</strong></div>
 <div class="stat"><small>차량 제한속도</small><strong id="vehLimit">330 km/h</strong></div>
 
-<div class="stat" id="neutralBox" style="grid-column:span 3;display:flex;justify-content:space-between;align-items:center;">
+<div class="stat" id="neutralBox" style="grid-column:span 3;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
   <div>
-    <small>다음 절연구간까지 남은 거리 (중립 N 또는 제동단 통과)</small>
+    <small>다음 절연구간까지 남은 거리 · 통과제한속도 (중립 N 또는 제동단 통과)</small>
     <strong id="neutralDist" class="good">없음</strong>
   </div>
   <span id="neutralState" class="badge">정상</span>
@@ -244,8 +244,8 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <div class="stat"><small>경계장치</small><strong id="vigilance" class="good">정상</strong></div>
 <div class="stat"><small>비상제동</small><strong id="emergencyStatus">해제</strong></div>
 </div>
-<p class="muted">구간 제한속도를 10초 넘게 초과하면 경고음이 울리고, 14초 안에 감속하지 않으면 구간 제한속도까지만 비상제동합니다. 차량 제한속도까지는 주행할 수 있습니다.</p>
-<p class="muted">절연구간(20~30m) 통과 시 <strong>N(중립)</strong> 또는 <strong>제동단(B1~B5, EB)</strong>으로 두어야 합니다. 역행(P1~P5) 상태면 차량 고장으로 직전 역으로 복귀합니다.</p>
+<p class="muted">구간 제한속도(절연구간 통과제한속도 포함)를 10초 넘게 초과하면 경고음이 울리고, 14초 안에 감속하지 않으면 제한속도까지만 비상제동합니다.</p>
+<p class="muted">절연구간(20~30m) 통과 시 <strong>N(중립)</strong> 또는 <strong>제동단(B1~B5, EB)</strong>으로 두어야 하며, 지정된 <strong>통과제한속도</strong>를 준수해야 합니다. 역행(P1~P5) 상태면 차량 고장으로 직전 역으로 복귀합니다.</p>
 <p class="muted">55초 동안 입력이 없으면 경고음이 10번(14초) 울리고, 응답이 없으면 비상제동합니다. 제동 해제: Space</p>
 <button id="pedal">Space · 경계 페달</button> <span id="pedalTime" class="muted">입력 대기</span>
 </section>
@@ -275,7 +275,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 
 <section class="panel s12">
 <div class="row between">
-<h2>역 구내 선로 배선도 · 도착 열차 배정 (고정)</h2>
+<h2>역 구내 선로 배선도 · 도착 열차 배정 (칸 고정)</h2>
 <div class="row">
 <label for="yardStationSelect" style="margin:0">표시 역</label>
 <select id="yardStationSelect"></select>
@@ -288,7 +288,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <span id="platformFixedBadge" class="badge">고정 배선 · 승강장 -개 · 일반선로 | -개</span>
 </div>
 <div id="stationTrackDiagram" class="station-layout" aria-label="역 구내 선로 배선도"></div>
-<p id="stationTrackStatus" class="muted">선택한 역 주변 1km 이내의 열차가 선로에 배정되어 이동 위치를 표시합니다.</p>
+<p id="stationTrackStatus" class="muted">선택한 역 주변 1km 이내의 열차가 선로 칸에 배정되며, 1km 밖으로 빠질 때까지 칸이 고정됩니다.</p>
 <div class="scroll"><table><thead><tr><th>배정 순서</th><th>선로 위치</th><th>도착 열차</th><th>상태</th></tr></thead><tbody id="stationTrackTrains"></tbody></table></div>
 </section>
 
@@ -361,59 +361,54 @@ function makeStation(name, km, limit, arr, dep, platformKey) {
   };
 }
 
-// 절연구간 (길이 20~30m = 0.02~0.03 km · 중립 N 또는 제동단 통과)
+// 절연구간 (길이 20~30m = 0.02~0.03 km · limit: 통과제한속도 km/h · 중립 N 또는 제동단 통과)
 const neutralSections = {
   gyeongbu: [
-    { start: 18.0, end: 18.025, name: "영등포-안양 절연구간" },
-    { start: 85.0, end: 85.025, name: "평택-천안 절연구간" },
-    { start: 129.0, end: 129.025, name: "천안-대전 절연구간" },
-    { start: 195.0, end: 195.03, name: "옥천-영동 절연구간" },
-    { start: 240.0, end: 240.03, name: "추풍령-김천 절연구간" },
-    { start: 260.0, end: 260.025, name: "김천-구미 절연구간" },
-    { start: 315.0, end: 315.025, name: "신동-대구 절연구간" },
-    { start: 380.0, end: 380.025, name: "아화-경주 절연구간" },
-    { start: 420.0, end: 420.025, name: "울산시내(태화강)-신해운대 절연구간" }
+    { start: 18.0, end: 18.025, limit: 120, name: "영등포-안양 절연구간" },
+    { start: 85.0, end: 85.025, limit: 160, name: "평택-천안 절연구간" },
+    { start: 195.0, end: 195.03, limit: 160, name: "옥천-영동 절연구간" },
+    { start: 315.0, end: 315.025, limit: 150, name: "신동-대구 절연구간" },
+    { start: 380.0, end: 380.02, limit: 140, name: "아화-경주 절연구간" }
   ],
   honam: [
-    { start: 13.0, end: 13.025, name: "영등포-광명 절연구간" },
-    { start: 150.0, end: 150.025, name: "오송-공주 절연구간" },
-    { start: 230.0, end: 230.025, name: "익산-정읍 절연구간" }
+    { start: 13.0, end: 13.025, limit: 120, name: "영등포-광명 절연구간" },
+    { start: 150.0, end: 150.025, limit: 160, name: "오송-공주 절연구간" },
+    { start: 230.0, end: 230.025, limit: 150, name: "익산-정읍 절연구간" }
   ],
   jeolla: [
-    { start: 13.0, end: 13.025, name: "영등포-광명 절연구간" },
-    { start: 220.0, end: 220.025, name: "익산-전주 절연구간" },
-    { start: 320.0, end: 320.025, name: "곡성-순천 절연구간" }
+    { start: 13.0, end: 13.025, limit: 120, name: "영등포-광명 절연구간" },
+    { start: 220.0, end: 220.025, limit: 150, name: "익산-전주 절연구간" },
+    { start: 320.0, end: 320.025, limit: 140, name: "곡성-순천 절연구간" }
   ],
   gyeongjeon: [
-    { start: 150.0, end: 150.025, name: "오송-대전 절연구간" },
-    { start: 350.0, end: 350.025, name: "동대구-밀양 절연구간" }
+    { start: 150.0, end: 150.025, limit: 160, name: "오송-대전 절연구간" },
+    { start: 350.0, end: 350.025, limit: 140, name: "동대구-밀양 절연구간" }
   ],
   donghae: [
-    { start: 150.0, end: 150.025, name: "오송-대전 절연구간" },
-    { start: 320.0, end: 320.025, name: "동대구-서경주 절연구간" }
+    { start: 150.0, end: 150.025, limit: 160, name: "오송-대전 절연구간" },
+    { start: 320.0, end: 320.025, limit: 140, name: "동대구-서경주 절연구간" }
   ],
   yangyang: [
-    { start: 25.0, end: 25.025, name: "청량리-덕소 절연구간" },
-    { start: 125.0, end: 125.025, name: "동홍천-인제상남 절연구간" }
+    { start: 25.0, end: 25.025, limit: 130, name: "청량리-덕소 절연구간" },
+    { start: 125.0, end: 125.025, limit: 150, name: "동홍천-인제상남 절연구간" }
   ],
   sokcho: [
-    { start: 25.0, end: 25.025, name: "청량리-덕소 절연구간" },
-    { start: 125.0, end: 125.025, name: "동홍천-인제상남 절연구간" }
+    { start: 25.0, end: 25.025, limit: 130, name: "청량리-덕소 절연구간" },
+    { start: 125.0, end: 125.025, limit: 150, name: "동홍천-인제상남 절연구간" }
   ],
   gangneung: [
-    { start: 25.0, end: 25.025, name: "청량리-덕소 절연구간" },
-    { start: 175.0, end: 175.025, name: "인제상남-주문진 절연구간" }
+    { start: 25.0, end: 25.025, limit: 130, name: "청량리-덕소 절연구간" },
+    { start: 175.0, end: 175.025, limit: 140, name: "인제상남-주문진 절연구간" }
   ],
   jungang: [
-    { start: 25.0, end: 25.025, name: "청량리-덕소 절연구간" },
-    { start: 71.587, end: 71.609, name: "양평-서원주 절연구간" },
-    { start: 125.0, end: 125.025, name: "원주-제천 절연구간" },
-    { start: 265.0, end: 265.025, name: "탑리-화본 절연구간" }
+    { start: 25.0, end: 25.025, limit: 130, name: "청량리-덕소 절연구간" },
+    { start: 125.0, end: 125.025, limit: 140, name: "원주-제천 절연구간" },
+    { start: 265.0, end: 265.025, limit: 140, name: "탑리-화본 절연구간" }
   ],
   nambu_naeryuk: [
-    { start: 18.0, end: 18.025, name: "영등포-안양 절연구간" },
-    { start: 195.0, end: 195.025, name: "옥천-영동 절연구간" },
-    { start: 325.0, end: 325.025, name: "합천-진주 절연구간" }
+    { start: 18.0, end: 18.025, limit: 120, name: "영등포-안양 절연구간" },
+    { start: 195.0, end: 195.025, limit: 160, name: "옥천-영동 절연구간" },
+    { start: 325.0, end: 325.025, limit: 150, name: "합천-진주 절연구간" }
   ]
 };
 
@@ -651,6 +646,7 @@ let LEN = activeRoute.len;
 let stations = activeRoute.stations;
 const signalStationPlatform = Object.freeze({ key: defaultStationTrackKeys["신호장"] });
 let lastAutoYardIndex = null;
+const yardOccupancyMap = new Map();
 
 const trains = [];
 const heldKeys = new Set();
@@ -749,12 +745,34 @@ function checkPowerReady() {
   return vcb && pantograph;
 }
 
+function getNeutralInfo() {
+  const list = neutralSections[currentRouteKey] || [];
+  let active = null;
+  let next = null;
+  for (const n of list) {
+    if (distance >= n.start && distance <= n.end) {
+      active = n;
+      break;
+    }
+    if (n.start > distance && (!next || n.start < next.start)) {
+      next = n;
+    }
+  }
+  return { active, next, remain: next ? next.start - distance : null };
+}
+
 function getSectionSpeedLimit() {
   let sectionLimit = maxLimitSpeed;
   for (let i = 0; i < stations.length; i++) {
     if (distance + 0.02 >= stations[i].km && typeof stations[i].limit === "number") {
       sectionLimit = stations[i].limit;
     }
+  }
+  const nInfo = getNeutralInfo();
+  if (nInfo.active && typeof nInfo.active.limit === "number") {
+    sectionLimit = Math.min(sectionLimit, nInfo.active.limit);
+  } else if (nInfo.next && nInfo.remain <= 1.0 && typeof nInfo.next.limit === "number") {
+    sectionLimit = Math.min(sectionLimit, nInfo.next.limit);
   }
   return sectionLimit;
 }
@@ -778,22 +796,6 @@ function prevStationObj() {
 
 function nextStationIndex() {
   return stations.findIndex(s => s.km > distance + 0.02);
-}
-
-function getNeutralInfo() {
-  const list = neutralSections[currentRouteKey] || [];
-  let active = null;
-  let next = null;
-  for (const n of list) {
-    if (distance >= n.start && distance <= n.end) {
-      active = n;
-      break;
-    }
-    if (n.start > distance && (!next || n.start < next.start)) {
-      next = n;
-    }
-  }
-  return { active, next, remain: next ? next.start - distance : null };
 }
 
 function getCurrentOrNextStopStationIndex() {
@@ -1386,7 +1388,36 @@ function updateStationTrackDiagram() {
   const platformCount = (pattern.match(/-/g) || []).length;
   const railCount = (pattern.match(/\|/g) || []).length;
   const capacity = railCount;
-  const assigned = nearby.slice(0, capacity);
+
+  // 역 구내 선로 칸 점유 고정: 1km 밖으로 빠질 때까지 배정된 선로 칸 유지
+  const yardKey = `${currentRouteKey}:${isSignal ? "signal" : st.idx}`;
+  let slots = yardOccupancyMap.get(yardKey);
+  if (!slots || slots.length !== capacity) {
+    slots = Array.from({ length: capacity }, () => null);
+    yardOccupancyMap.set(yardKey, slots);
+  }
+
+  const nearbyMap = new Map(nearby.map(item => [item.id, item]));
+  for (let i = 0; i < slots.length; i++) {
+    const cur = slots[i];
+    if (cur && !nearbyMap.has(cur.id)) {
+      slots[i] = null;
+    } else if (cur && nearbyMap.has(cur.id)) {
+      slots[i] = nearbyMap.get(cur.id);
+    }
+  }
+
+  const alreadyAssignedIds = new Set(slots.filter(Boolean).map(item => item.id));
+  for (const item of nearby) {
+    if (alreadyAssignedIds.has(item.id)) continue;
+    const emptyIdx = slots.findIndex(s => s === null);
+    if (emptyIdx < 0) break;
+    slots[emptyIdx] = item;
+    alreadyAssignedIds.add(item.id);
+  }
+
+  const assigned = slots;
+  const occupiedCount = assigned.filter(Boolean).length;
 
   $("platformFixedBadge").textContent = `고정 배선 (${st.platformKey}) · 승강장 ${platformCount}개 · 일반선로 | ${railCount}개`;
 
@@ -1423,7 +1454,7 @@ function updateStationTrackDiagram() {
     const el = symbols[pos];
     el.classList.remove("empty");
     el.classList.add(train.kind === "own" ? "own" : "other");
-    el.title = `일반선로 ${railIndex + 1}번 · ${train.id} 점유 · ${train.detail}`;
+    el.title = `일반선로 ${railIndex + 1}번 (칸 고정) · ${train.id} 점유 · ${train.detail}`;
   });
   diagram.appendChild(patternRow);
 
@@ -1436,7 +1467,7 @@ function updateStationTrackDiagram() {
       `일반선로 | ${i + 1}`,
       train ? `${train.delta.toFixed(2)} km · ${train.delta < 0 ? "역 전방" : "역 후방"}` : "-",
       train ? train.id : "-",
-      train ? train.detail : "비어 있음"
+      train ? `${train.detail} · 칸 고정` : "비어 있음"
     ].forEach(v => {
       const td = document.createElement("td");
       td.textContent = v;
@@ -1446,7 +1477,7 @@ function updateStationTrackDiagram() {
   }
 
   $("stationTrackStatus").textContent =
-    `${activeRoute.name} · ${st.name} (${st.platformKey}) · 승강장 ${platformCount}개 · 일반선로 | ${railCount}개 · 최대 진입 가능 열차 ${capacity}대 · 반경 1km 내 열차 ${nearby.length}편 · 실제 배정 ${assigned.length}대${isSignal ? " · 신호장 선택 상태" : ""}`;
+    `${activeRoute.name} · ${st.name} (${st.platformKey}) · 승강장 ${platformCount}개 · 일반선로 | ${railCount}개 · 최대 진입 가능 열차 ${capacity}대 · 반경 1km 내 열차 ${nearby.length}편 · 점유 고정 ${occupiedCount}대${isSignal ? " · 신호장 선택 상태" : ""}`;
 }
 
 function updateTrack() {
@@ -1461,7 +1492,7 @@ function updateTrack() {
     const widthPct = Math.max(0.6, ((ns.end - ns.start) / LEN) * 100);
     nm.style.left = `${leftPct}%`;
     nm.style.width = `${widthPct}%`;
-    nm.title = `절연구간: ${ns.name} (${ns.start}~${ns.end} km)`;
+    nm.title = `절연구간: ${ns.name} (${ns.start}~${ns.end} km · 통과제한 ${ns.limit} km/h)`;
     box.appendChild(nm);
   });
 
@@ -1512,26 +1543,37 @@ function render() {
   const nDistEl = $("neutralDist");
   const nStateEl = $("neutralState");
   if (nInfo.active) {
+    const passLimit = nInfo.active.limit ?? secLimit;
     const safeNeutral = power <= 0;
-    nDistEl.textContent = `절연구간 통과 중! (${nInfo.active.name})`;
-    nDistEl.className = safeNeutral ? "good" : "bad";
-    nStateEl.textContent = safeNeutral ? "정상 통과" : "고장 위험! N/제동 전환";
-    nStateEl.style.background = safeNeutral ? "#174b3a" : "#943947";
+    const overPassSpeed = speed > passLimit + 1;
+    nDistEl.textContent = `절연구간 통과 중! (${nInfo.active.name} · 통과제한 ${passLimit} km/h)`;
+    nDistEl.className = (!safeNeutral || overPassSpeed) ? "bad" : "good";
+    if (!safeNeutral) {
+      nStateEl.textContent = `고장 위험! N/제동 · 제한 ${passLimit} km/h`;
+      nStateEl.style.background = "#943947";
+    } else if (overPassSpeed) {
+      nStateEl.textContent = `통과속도 초과! (${passLimit} km/h 이하)`;
+      nStateEl.style.background = "#943947";
+    } else {
+      nStateEl.textContent = `정상 통과 · 제한 ${passLimit} km/h`;
+      nStateEl.style.background = "#174b3a";
+    }
   } else if (nInfo.next) {
     const rem = nInfo.remain;
+    const passLimit = nInfo.next.limit ?? secLimit;
     const remText = rem <= 1.0 ? `${Math.round(rem * 1000)} m` : `${rem.toFixed(2)} km`;
-    nDistEl.textContent = `${remText} 남음 (${nInfo.next.name})`;
+    nDistEl.textContent = `${remText} 남음 (${nInfo.next.name} · 통과제한 ${passLimit} km/h)`;
     if (rem <= 1.0) {
       nDistEl.className = "bad";
-      nStateEl.textContent = "중립/제동 준비!";
+      nStateEl.textContent = `중립/제동 · 통과제한 ${passLimit} km/h`;
       nStateEl.style.background = "#943947";
     } else if (rem <= 3.0) {
       nDistEl.className = "warntext";
-      nStateEl.textContent = "전방 접근";
+      nStateEl.textContent = `전방 접근 · 통과제한 ${passLimit} km/h`;
       nStateEl.style.background = "#8a5d25";
     } else {
       nDistEl.className = "good";
-      nStateEl.textContent = "정상";
+      nStateEl.textContent = `통과제한 ${passLimit} km/h`;
       nStateEl.style.background = "#27364a";
     }
   } else {
@@ -1624,7 +1666,7 @@ function handleNeutralFault(ns) {
   const prev = prevStationObj();
   playWarningSound();
   stopWarningSound();
-  alert(`⚠️ 차량 고장!\n${ns.name}을(를) 중립(N) 또는 제동단이 아닌 역행(${notchLabel}) 상태로 통과했습니다.\n직전 역인 '${prev.name}'(${prev.km} km)으로 돌아갑니다.`);
+  alert(`⚠️ 차량 고장!\n${ns.name}(통과제한 ${ns.limit} km/h)을(를) 중립(N) 또는 제동단이 아닌 역행(${notchLabel}) 상태로 통과했습니다.\n직전 역인 '${prev.name}'(${prev.km} km)으로 돌아갑니다.`);
 
   distance = prev.km;
   speed = 0;
@@ -1685,7 +1727,7 @@ function tick(now) {
     emergency = false; ebToLimit = false;
     power = 0; notchLabel = "N";
     overStart = null; overWarnStart = null;
-    log(`구간 제한속도(${limit} km/h) 도달 · 비상제동 해제`);
+    log(`제한속도(${limit} km/h) 도달 · 비상제동 해제`);
   }
 
   if (emergency || speed <= limit + 1) {
@@ -1698,7 +1740,7 @@ function tick(now) {
       if (overWarnStart === null) {
         overWarnStart = nowMs;
         overBeepCount = 0;
-        log("구간 제한속도 10초 초과 · 경고");
+        log(`제한속도(${limit} km/h) 10초 초과 · 경고`);
       }
       const ow = nowMs - overWarnStart;
       while (overBeepCount < 10 && ow >= overBeepCount * 1400) {
@@ -1709,7 +1751,7 @@ function tick(now) {
         overStart = null; overWarnStart = null;
         applyEmergency();
         ebToLimit = true;
-        log(`구간 제한속도 초과 · ${limit} km/h까지 비상제동`);
+        log(`제한속도 초과 · ${limit} km/h까지 비상제동`);
       }
     }
   }
@@ -1894,7 +1936,7 @@ window.addEventListener("blur", () => heldKeys.clear());
 changeRoute("gyeongbu");
 populateYardStationSelect();
 updateStationTrackDiagram();
-log("시뮬레이터 시작 · 절연구간(20~30m, 중립/제동단 통과) 및 제한속도 감소 1km 전 흰색 점멸 적용 완료");
+log("시뮬레이터 시작 · 역 구내 선로 칸 점유 고정 및 절연구간 통과제한속도 적용 완료");
 requestAnimationFrame(tick);
 </script>
 </body>
