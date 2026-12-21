@@ -96,21 +96,6 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 .station-legend .legend-other{color:#4da3ff}
 .station-legend b{color:var(--text)}
 
-.five-signal-wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:10px}
-.five-signal{width:66px;padding:8px;background:#080d14;border:2px solid #52657a;border-radius:14px;display:flex;flex-direction:column;gap:6px;align-items:center}
-.signal-lamp{width:38px;height:38px;border-radius:50%;background:#202a36;border:2px solid #52657a;box-shadow:inset 0 0 8px #000}
-.signal-lamp.on{box-shadow:0 0 14px currentColor,inset 0 0 8px #ffffff55}
-.signal-lamp.green{background:#31df83;color:#31df83}\n.signal-lamp.blue{background:#3d8bff;color:#3d8bff}
-.signal-lamp.yellowgreen{background:#b6e64b;color:#b6e64b}
-.signal-lamp.yellow{background:#ffd43b;color:#ffd43b}
-.signal-lamp.orange{background:#ff963b;color:#ff963b}
-.signal-lamp.red{background:#ff4058;color:#ff4058}
-.signal-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:220px;flex:1}
-.signal-settings label{margin:0}
-.signal-reading{flex:2;min-width:220px}
-.signal-reading strong{font-size:20px}
-.signal-reading .signal-distance{font-size:25px;font-weight:800}
-
 </style>
 </head>
 <body>
@@ -224,37 +209,6 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <button id="modeATP">ATP</button>
 </div>
 <p class="muted" id="signalStatusText">현재 신호모드: ATC · ATS 경보 확인(ACK) 대기 상태 없음</p>
-
-<div class="five-signal-wrap" aria-label="5현시 신호기">
-  <div class="five-signal" id="fiveSignalLamp" title="5현시 신호기">
-    <span class="signal-lamp" id="signalLamp1" aria-label="1번 등"></span>
-    <span class="signal-lamp" id="signalLamp2" aria-label="2번 등"></span>
-    <span class="signal-lamp" id="signalLamp3" aria-label="3번 등"></span>
-    <span class="signal-lamp" id="signalLamp4" aria-label="4번 등"></span>
-    <span class="signal-lamp" id="signalLamp5" aria-label="5번 등"></span>
-  </div>
-  <div class="signal-settings">
-    <div>
-      <label for="signalTrackClass">선로 구분</label>
-      <select id="signalTrackClass" style="width:100%">
-        <option value="general_double" selected>일반 복선 · 300m</option>
-        <option value="metro_double">광역 복선 · 200m</option>
-      </select>
-    </div>
-    <div class="stat">
-      <small>폐색구간 길이</small>
-      <strong id="signalBlockLength">1,500m</strong>
-    </div>
-  </div>
-  <div class="signal-reading">
-    <small class="muted">현재 5현시 신호</small><br>
-    <strong id="signalAspectText">진행</strong>
-    <div class="signal-distance" id="signalDistanceText">전방 열차 없음</div>
-    <small class="muted" id="signalBlockText">전방 폐색구간 여유</small>
-  </div>
-</div>
-<p class="muted">전방 열차가 점유한 폐색구간까지의 거리를 기준으로 현시가 바뀝니다. 선로 구분을 선택하면 해당 폐색구간 길이가 적용됩니다.</p>
-
 
 <h3>역행 / 제동 노치</h3>
 <div class="row">
@@ -1032,105 +986,6 @@ function updateTrainTypeAndNo() {
 }
 
 
-// 5현시 신호기 폐색구간 설정
-const SIGNAL_BLOCK_LENGTHS = Object.freeze({
-  high: 1500,
-  semi: 1000,
-  general_double: 300,
-  general_single: 600,
-  metro_double: 200,
-  metro_single: 300
-});
-
-const SIGNAL_ASPECTS = Object.freeze([
-  { key: "proceed", text: "진행", lights: { 4: "green" } },
-  { key: "slow", text: "감속", lights: { 2: "yellow", 4: "green" } },
-  { key: "caution", text: "주의", lights: { 3: "yellow" } },
-  { key: "warning", text: "경계", lights: { 2: "yellow", 4: "yellow" } },
-  { key: "stop", text: "정지", lights: { 2: "red" } }
-]);
-
-function getSignalBlockLength() {
-  const select = $("signalTrackClass");
-  const key = select && SIGNAL_BLOCK_LENGTHS[select.value] ? select.value : "high";
-  return SIGNAL_BLOCK_LENGTHS[key];
-}
-
-function updateFiveAspectSignal() {
-  const blockLength = getSignalBlockLength();
-  const blockKm = blockLength / 1000;
-
-  $("signalBlockLength").textContent = `${blockLength.toLocaleString("ko-KR")}m`;
-
-  // 현재 운행 방향 앞쪽에 있는 열차 중 가장 가까운 열차를 찾는다.
-  const ahead = trains
-    .filter(t => t.active && Number.isFinite(t.km) &&
-      (direction >= 0 ? t.km > distance + 0.001 : t.km < distance - 0.001))
-    .map(t => ({ train: t, gapKm: Math.abs(t.km - distance) }))
-    .sort((a, b) => a.gapKm - b.gapKm);
-
-  const nearest = ahead[0] || null;
-  const gapKm = nearest ? nearest.gapKm : Infinity;
-  const clearBlocks = nearest ? Math.max(0, Math.floor((gapKm + 1e-9) / blockKm)) : Infinity;
-
-  let aspect;
-  if (!nearest || clearBlocks >= 4) aspect = SIGNAL_ASPECTS[0];
-  else if (clearBlocks >= 3) aspect = SIGNAL_ASPECTS[1];
-  else if (clearBlocks >= 2) aspect = SIGNAL_ASPECTS[2];
-  else if (clearBlocks >= 1) aspect = SIGNAL_ASPECTS[3];
-  else aspect = SIGNAL_ASPECTS[4];
-
-  // 1~5번 등화를 먼저 모두 소등한 뒤, 현시에 지정된 등만 점등한다.
-  for (let i = 1; i <= 5; i++) {
-    const lamp = $(`signalLamp${i}`);
-    const color = aspect.lights[i];
-
-    if (color) {
-      // 고속선·준고속선은 진행/감속 현시의 초록 등화를 파란색으로 표시한다.
-      const isHighSpeed = ["high", "semi"].includes(
-        $("signalTrackClass")?.value || "high"
-      );
-      const displayColor =
-        isHighSpeed && color === "green" &&
-        (aspect.key === "proceed" || aspect.key === "slow")
-          ? "blue"
-          : color;
-      lamp.className = `signal-lamp on ${displayColor}`;
-    } else {
-      lamp.className = "signal-lamp";
-    }
-  }
-
-  $("signalAspectText").textContent = aspect.text;
-  const aspectTextColors = {
-    proceed: "#31df83",
-    slow: "#ffd43b",
-    caution: "#ffd43b",
-    warning: "#ffd43b",
-    stop: "#ff4058"
-  };
-  $("signalAspectText").style.color = aspectTextColors[aspect.key] || "#ffffff";
-
-  if (nearest) {
-    $("signalDistanceText").textContent = `${Math.round(gapKm * 1000).toLocaleString("ko-KR")}m`;
-    $("signalBlockText").textContent =
-      `전방 열차 ${nearest.train.id} · 비어 있는 폐색 ${clearBlocks}개 · 폐색 ${blockLength.toLocaleString("ko-KR")}m`;
-  } else {
-    $("signalDistanceText").textContent = "전방 열차 없음";
-    $("signalBlockText").textContent = `폐색 ${blockLength.toLocaleString("ko-KR")}m · 전방 점유 열차 없음`;
-  }
-}
-
-function setDefaultSignalTrackClass() {
-  const select = $("signalTrackClass");
-  if (!select) return;
-
-  // 노선 기준 선로 분류: 서울1호선만 광역 복선, 나머지는 모두 일반 복선.
-  select.value = currentRouteKey === "seoul_line1"
-    ? "metro_double"
-    : "general_double";
-}
-
 
 function setSignalMode(mode) {
   initAudio();
@@ -1161,7 +1016,7 @@ function saveGameData() {
     currentRouteKey,
     speed, distance, direction, power,
     vcb, pantograph, dieselEngine, acdcMode, propaneSecLeft,
-    signalMode, atsAckPending, signalTrackClass: $("signalTrackClass").value,
+    signalMode, atsAckPending,
     emergency, leftDoor, rightDoor, allowL, allowR,
     turnout, stationIndex, arrived,
     overtakeMode, targetGap, notchLabel
@@ -1202,7 +1057,6 @@ function loadGameData() {
     lastAdSwitchKey = "";
     propaneSecLeft = data.propaneSecLeft !== undefined ? Number(data.propaneSecLeft) : PROPANE_MAX_SEC;
     signalMode = data.signalMode || "ATC";
-    setDefaultSignalTrackClass();
     atsAckPending = Boolean(data.atsAckPending);
     emergency = Boolean(data.emergency);
     leftDoor = Boolean(data.leftDoor);
@@ -1277,7 +1131,6 @@ function changeRoute(key) {
   if (!routes[key]) return;
   currentRouteKey = key;
   activeRoute = routes[key];
-  setDefaultSignalTrackClass();
   LEN = activeRoute.len;
   stations = activeRoute.stations;
   lastAdSwitchKey = "";
@@ -1811,7 +1664,6 @@ function updateTrack() {
 
 function render() {
   updateTrainTypeAndNo();
-  updateFiveAspectSignal();
   const secLimit = getSectionSpeedLimit();
   const ni = nextStationIndex();
   const nextLimit = ni >= 0 && typeof stations[ni].limit === "number" ? stations[ni].limit : secLimit;
@@ -2151,8 +2003,7 @@ function notchDown() {
 }
 
 $("routeSelect").addEventListener("change", e => { initAudio(); changeRoute(e.target.value); });
-$("signalTrackClass").addEventListener("change", () => { log(`5현시 폐색구간 변경 · ${getSignalBlockLength().toLocaleString("ko-KR")}m`); render(); });
-$("trainTypeSelect").addEventListener("change", () => { updateTrainTypeAndNo(); setDefaultSignalTrackClass(); syncAcdcToTrack(); updateTrack(); render(); });
+$("trainTypeSelect").addEventListener("change", () => { updateTrainTypeAndNo(); syncAcdcToTrack(); updateTrack(); render(); });
 $("customTrainType").addEventListener("input", () => { updateTrainTypeAndNo(); updateTrack(); render(); });
 $("trainNoInput").addEventListener("input", () => { updateTrainTypeAndNo(); updateTrack(); render(); });
 
@@ -2247,7 +2098,6 @@ document.addEventListener("keyup", e => heldKeys.delete(e.code));
 window.addEventListener("blur", () => heldKeys.clear());
 
 changeRoute("gyeongbu");
-setDefaultSignalTrackClass();
 populateYardStationSelect();
 updateStationTrackDiagram();
 log("시뮬레이터 시작 · 교직전환은 중립 시 수동(G), 역행 시 고장");
