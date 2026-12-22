@@ -186,7 +186,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 
 <div class="stat" id="blockSectionBox" style="grid-column:span 3;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
   <div>
-    <small>폐색구간 기준 · 점유 현황 (다중폐색 허용)</small>
+    <small>폐색구간 기준 · 점유 현황 (다중폐색 허용 · 5현시)</small>
     <strong id="blockSectionInfo" class="good">고속선계열 복선 · 1500m (1.50 km)</strong>
   </div>
   <span id="blockOccupancyBadge" class="badge">다중폐색 허용 · 전방 0구간 점유</span>
@@ -236,7 +236,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 </div>
 <p class="muted" id="signalStatusText">현재 신호모드: ATC · ATS 경보 확인(ACK) 대기 상태 없음</p>
 
-<h3>폐색 신호기 (왼쪽: 지금 · 오른쪽: 다음)</h3>
+<h3>폐색 신호기 · 5현시 (왼쪽: 지금 · 오른쪽: 다음)</h3>
 <div class="block-signals-wrap">
   <div class="block-signal-card" id="currentBlockSignalCard">
     <div class="aspect-mast" id="currentSignalMast"></div>
@@ -296,7 +296,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <div class="stat"><small>경계장치</small><strong id="vigilance" class="good">정상</strong></div>
 <div class="stat"><small>비상제동</small><strong id="emergencyStatus">해제</strong></div>
 </div>
-<p class="muted">폐색 신호기 현시: 2번째 R = 정지(0 km/h), 2·4번째 Y,Y = 경계(45 km/h), 3번째 Y = 주의(60 km/h), 2·4번째 Y,G = 감속(105 km/h), 4번째 G = 진행(현재 구간 제한속력). 추월 모드 시 폐색을 무시합니다.</p>
+<p class="muted">폐색 신호기 5현시: 2번째 R = 정지(0 km/h), 2·4번째 Y,Y = 경계(45 km/h), 3번째 Y = 주의(60 km/h), 2·4번째 Y,G = 감속(105 km/h), 4번째 G = 진행(현재 구간 제한속력). 추월 모드 시 폐색을 무시합니다.</p>
 <p class="muted">폐색구간 기준: 광역선계열 복선 200m, 광역선계열 단선·일반선계열 복선 300m, 일반선계열 단선·준고속선계열 복선 500m, 준고속선계열 단선·고속선계열 단선 1000m, 고속선계열 복선 1500m이며 다중폐색을 허용합니다.</p>
 <p class="muted">구간 제한속도(절연구간 통과제한속도 포함)를 10초 넘게 초과하면 경고음이 울리고, 14초 안에 감속하지 않으면 제한속도까지만 비상제동합니다.</p>
 <p class="muted">절연구간(<strong>A-A</strong> 교-교, <strong>A-D</strong> 교-직, <strong>D-D</strong> 직-직) 통과 시 <strong>N(중립)</strong> 또는 <strong>제동단(B1~B5, EB)</strong>으로 두어야 하며, 지정된 <strong>통과제한속도</strong>를 준수해야 합니다. 두 교직(A-D) 절연구간 사이는 직류구간으로, DC로만 운행하며 이 구간 안에서 AC로 전환하면 차량 고장입니다. 광역선의 <code>AC ↔ DC</code> 교직전환은 자동이 아니라, <strong>중립단(N/제동)을 놓은 상태에서 G키(또는 버튼)</strong>로 직접 하며 절연구간 안이 아니어도 됩니다. 역행(P1~P5) 상태로 절연구간을 통과하거나, 역행 중 교직전환을 하거나, 직류(DC)구간에서(또는 선로 전원과 열차 전원이 맞지 않는 채) 역행하면 차량 고장으로 전역부터 다시 시작합니다. 광역선 외 차종은 교류 전용이라 직류구간에서 역행하면 고장입니다.</p>
@@ -324,7 +324,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <section class="panel s6">
 <h2>다른 KTX 운행 현황</h2>
 <div class="scroll"><table><thead><tr><th>열차</th><th>상태</th><th>위치</th><th>속도</th><th>ERR와 거리</th></tr></thead><tbody id="otherTrains"></tbody></table></div>
-<p class="muted">일반 KTX 최고 300km/h · 가감속 1km/h/s · 배차간격 30분 · 폐색 신호 적용(내 차 정지 시 후속 열차 줄줄이 지연)</p>
+<p class="muted">일반 KTX 최고 300km/h · 가감속 1km/h/s · 배차간격 30분 · 5현시 폐색 신호 적용(내 차 정지 시 후속 열차 줄줄이 지연)</p>
 </section>
 
 <section class="panel s12">
@@ -909,6 +909,12 @@ function getBlockSectionSpec() {
   };
 }
 
+/* 5현시 기준:
+   1. 정지: 2번째 R (0 km/h)
+   2. 경계: 2·4번째 Y, Y (45 km/h)
+   3. 주의: 3번째 Y (60 km/h)
+   4. 감속: 2·4번째 Y, G (105 km/h)
+   5. 진행: 4번째 G (현재 구간 제한속력) */
 function makeAspectObj(code, baseLimit) {
   if (code === "STOP") {
     return {
@@ -973,6 +979,15 @@ function getBaseTrackSpeedLimitAt(km) {
   return limit;
 }
 
+function codeForDistance(dist, blockKm, hasObstacle) {
+  if (!hasObstacle) return "CLEAR";
+  if (dist <= blockKm * 0.45) return "STOP";
+  if (dist <= blockKm * 1.0) return "CALL_ON";
+  if (dist <= blockKm * 2.0) return "CAUTION";
+  if (dist <= blockKm * 3.5) return "REDUCED";
+  return "CLEAR";
+}
+
 function evaluateBlockSignalsAt(km, obstaclesKm, baseLimit) {
   const spec = getBlockSectionSpec();
   const blockKm = spec.meters / 1000;
@@ -982,38 +997,19 @@ function evaluateBlockSignalsAt(km, obstaclesKm, baseLimit) {
     .sort((a, b) => a - b);
 
   const nearestDist = aheadDists.length > 0 ? aheadDists[0] : Infinity;
+  const hasObstacle = Number.isFinite(nearestDist);
 
-  let occupiedCount = 0;
   const occSet = new Set();
   for (const d of aheadDists) {
-    if (d <= blockKm * 5) {
+    if (d <= blockKm * 4) {
       occSet.add(Math.max(1, Math.ceil(d / blockKm)));
     }
   }
-  occupiedCount = occSet.size;
+  const occupiedCount = occSet.size;
 
-  let currentCode = "CLEAR";
-  if (nearestDist <= blockKm * 0.45) {
-    currentCode = "STOP";
-  } else if (nearestDist <= blockKm * 1.0) {
-    currentCode = "CALL_ON";
-  } else if (nearestDist <= blockKm * 2.0) {
-    currentCode = "CAUTION";
-  } else if (nearestDist <= blockKm * 3.5) {
-    currentCode = "REDUCED";
-  }
-
+  const currentCode = codeForDistance(nearestDist, blockKm, hasObstacle);
   const nextDist = Math.max(0, nearestDist - blockKm);
-  let nextCode = "CLEAR";
-  if (nextDist <= blockKm * 0.45 && nearestDist < Infinity) {
-    nextCode = "STOP";
-  } else if (nextDist <= blockKm * 1.0 && nearestDist < Infinity) {
-    nextCode = "CALL_ON";
-  } else if (nextDist <= blockKm * 2.0 && nearestDist < Infinity) {
-    nextCode = "CAUTION";
-  } else if (nextDist <= blockKm * 3.5 && nearestDist < Infinity) {
-    nextCode = "REDUCED";
-  }
+  const nextCode = codeForDistance(nextDist, blockKm, hasObstacle);
 
   return {
     spec,
@@ -1255,7 +1251,7 @@ function saveGameData() {
     overtakeMode, targetGap, notchLabel
   };
   localStorage.setItem("err_save_data", JSON.stringify(data));
-  log("게임 데이터가 저장되었습니다. (폐색구간·신호기·교직전환·절연구간 정보 포함)");
+  log("게임 데이터가 저장되었습니다. (폐색구간·5현시 신호기·교직전환·절연구간 정보 포함)");
 }
 
 function loadGameData() {
@@ -1683,7 +1679,7 @@ function calculateTargetSpeed() {
 
   if (!overtakeMode) {
     if (blockInfo.currentAspect.code !== "CLEAR") {
-      $("autoExplanation").textContent = `폐색 신호 [${blockInfo.currentAspect.name}] · 상한 ${limit} km/h (${blockInfo.spec.meters}m)`;
+      $("autoExplanation").textContent = `5현시 폐색 [${blockInfo.currentAspect.name}] · 상한 ${limit} km/h (${blockInfo.spec.meters}m)`;
     } else {
       $("autoExplanation").textContent = "추월 모드 OFF · 폐색 진행";
     }
@@ -2380,7 +2376,7 @@ $("trackLineTypeSelect").addEventListener("change", e => {
   initAudio();
   trackLineType = e.target.value === "single" ? "single" : "double";
   const spec = getBlockSectionSpec();
-  log(`선로 구분 변경: ${spec.series} ${spec.lineType} · 폐색구간 ${spec.meters}m (다중폐색 허용)`);
+  log(`선로 구분 변경: ${spec.series} ${spec.lineType} · 폐색구간 ${spec.meters}m (다중폐색 허용 · 5현시)`);
   render();
 });
 $("trainTypeSelect").addEventListener("change", () => { updateTrainTypeAndNo(); syncAcdcToTrack(); updateTrack(); render(); });
@@ -2480,7 +2476,7 @@ window.addEventListener("blur", () => heldKeys.clear());
 changeRoute("gyeongbu");
 populateYardStationSelect();
 updateStationTrackDiagram();
-log("시뮬레이터 시작 · KTX 배차간격 30분 적용");
+log("시뮬레이터 시작 · KTX 배차간격 30분 · 5현시 폐색 적용");
 requestAnimationFrame(tick);
 </script>
 </body>
