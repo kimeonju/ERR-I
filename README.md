@@ -72,6 +72,18 @@ th{color:var(--muted)}
 hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 .signal-grid{display:grid;grid-template-columns:repeat(3,minmax(90px,130px));gap:8px;align-items:start}
 .signal-ats-col{display:flex;flex-direction:column;gap:8px}
+
+/* 폐색 신호기 2개 (왼쪽: 지금, 오른쪽: 다음) */
+.block-signals-wrap{display:grid;grid-template-columns:repeat(2,minmax(220px,1fr));gap:10px;margin-top:8px}
+.block-signal-card{background:#0d1520;border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;align-items:center;gap:12px}
+.aspect-mast{background:#070c13;border:1px solid #3c5067;border-radius:9px;padding:6px;display:flex;flex-direction:column;gap:5px;width:36px;flex-shrink:0}
+.aspect-lamp{width:22px;height:22px;border-radius:50%;background:#182230;border:1px solid #324459;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#6c7f96}
+.aspect-lamp.lit-r{background:var(--red);border-color:#ffd0d6;color:#1b0407;box-shadow:0 0 8px rgba(255,100,116,.7)}
+.aspect-lamp.lit-y{background:var(--yellow);border-color:#fff0c2;color:#231800;box-shadow:0 0 8px rgba(255,209,102,.7)}
+.aspect-lamp.lit-g{background:var(--green);border-color:#c8ffe5;color:#042014;box-shadow:0 0 8px rgba(71,229,155,.7)}
+.aspect-meta strong{display:block;font-size:15px}
+.aspect-meta small{display:block;margin-top:2px}
+
 #timetable tr.running,#timetable tr.running td,
 #otherTrains tr.running,#otherTrains tr.running td{color:#47e59b}
 #timetable tr.completed,#timetable tr.completed td,
@@ -81,7 +93,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 #stationTrackTrains tr.own,#stationTrackTrains tr.own td{color:#ffd166}
 #stationTrackTrains tr.other,#stationTrackTrains tr.other td{color:#ff6474}
 #stationTrackTrains tr.empty,#stationTrackTrains tr.empty td{color:#47e59b}
-@media(max-width:850px){.s8,.s6,.s4{grid-column:span 12}.big{font-size:36px}}
+@media(max-width:850px){.s8,.s6,.s4{grid-column:span 12}.big{font-size:36px}.block-signals-wrap{grid-template-columns:1fr}}
 
 .station-layout{display:flex;flex-direction:column;gap:8px;overflow-x:auto;padding:14px 12px;background:#0b1420;border:1px solid var(--line);border-radius:9px;min-height:90px}
 .track-pattern{display:flex;align-items:center;gap:0;min-width:max-content;padding:12px 10px;font:700 25px/1.4 ui-monospace,monospace;white-space:pre}
@@ -95,7 +107,6 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 .station-legend .legend-own{color:#ffd43b}
 .station-legend .legend-other{color:#4da3ff}
 .station-legend b{color:var(--text)}
-
 </style>
 </head>
 <body>
@@ -133,6 +144,13 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <label for="trainNoInput" style="margin:0;font-weight:bold;">번호:</label>
 <input id="trainNoInput" type="text" value="001" style="width:65px;">
 </div>
+<div class="route-selector">
+<label for="trackLineTypeSelect" style="margin:0;font-weight:bold;">선로:</label>
+<select id="trackLineTypeSelect">
+<option value="double" selected>복선</option>
+<option value="single">단선</option>
+</select>
+</div>
 <button id="saveGame" class="active">💾 게임 저장</button>
 <button id="loadGame">📂 저장 불러오기</button>
 <div class="route-selector" style="margin-left:5px;">
@@ -165,6 +183,14 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <div class="stat"><small>노치</small><strong id="notch">N</strong></div>
 <div class="stat" id="limitBox"><small>현재 구간 제한속도</small><strong id="limit">330 km/h</strong></div>
 <div class="stat"><small>차량 제한속도</small><strong id="vehLimit">330 km/h</strong></div>
+
+<div class="stat" id="blockSectionBox" style="grid-column:span 3;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+  <div>
+    <small>폐색구간 기준 · 점유 현황 (다중폐색 허용)</small>
+    <strong id="blockSectionInfo" class="good">고속선계열 복선 · 1500m (1.50 km)</strong>
+  </div>
+  <span id="blockOccupancyBadge" class="badge">다중폐색 허용 · 전방 0구간 점유</span>
+</div>
 
 <div class="stat" id="neutralBox" style="grid-column:span 3;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
   <div>
@@ -210,6 +236,26 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 </div>
 <p class="muted" id="signalStatusText">현재 신호모드: ATC · ATS 경보 확인(ACK) 대기 상태 없음</p>
 
+<h3>폐색 신호기 (왼쪽: 지금 · 오른쪽: 다음)</h3>
+<div class="block-signals-wrap">
+  <div class="block-signal-card" id="currentBlockSignalCard">
+    <div class="aspect-mast" id="currentSignalMast"></div>
+    <div class="aspect-meta">
+      <small>현재 폐색 신호기 (지금)</small>
+      <strong id="currentSignalName" class="good">진행</strong>
+      <small id="currentSignalDetail">제한: 설정된 현재 구간 제한속력</small>
+    </div>
+  </div>
+  <div class="block-signal-card" id="nextBlockSignalCard">
+    <div class="aspect-mast" id="nextSignalMast"></div>
+    <div class="aspect-meta">
+      <small>다음 폐색 신호기 (다음)</small>
+      <strong id="nextSignalName" class="good">진행</strong>
+      <small id="nextSignalDetail">제한: 설정된 현재 구간 제한속력</small>
+    </div>
+  </div>
+</div>
+
 <h3>역행 / 제동 노치</h3>
 <div class="row">
 <button data-notch="P1">P1</button><button data-notch="P2">P2</button><button data-notch="P3">P3</button><button data-notch="P4">P4</button><button data-notch="P5">P5</button>
@@ -250,6 +296,8 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <div class="stat"><small>경계장치</small><strong id="vigilance" class="good">정상</strong></div>
 <div class="stat"><small>비상제동</small><strong id="emergencyStatus">해제</strong></div>
 </div>
+<p class="muted">폐색 신호기 현시: 2번째 R = 정지(0 km/h), 2·4번째 Y,Y = 경계(45 km/h), 3번째 Y = 주의(60 km/h), 2·4번째 Y,G = 감속(105 km/h), 4번째 G = 진행(현재 구간 제한속력). 추월 모드 시 폐색을 무시합니다.</p>
+<p class="muted">폐색구간 기준: 광역선계열 복선 200m, 광역선계열 단선·일반선계열 복선 300m, 일반선계열 단선·준고속선계열 복선 500m, 준고속선계열 단선·고속선계열 단선 1000m, 고속선계열 복선 1500m이며 다중폐색을 허용합니다.</p>
 <p class="muted">구간 제한속도(절연구간 통과제한속도 포함)를 10초 넘게 초과하면 경고음이 울리고, 14초 안에 감속하지 않으면 제한속도까지만 비상제동합니다.</p>
 <p class="muted">절연구간(<strong>A-A</strong> 교-교, <strong>A-D</strong> 교-직, <strong>D-D</strong> 직-직) 통과 시 <strong>N(중립)</strong> 또는 <strong>제동단(B1~B5, EB)</strong>으로 두어야 하며, 지정된 <strong>통과제한속도</strong>를 준수해야 합니다. 두 교직(A-D) 절연구간 사이는 직류구간으로, DC로만 운행하며 이 구간 안에서 AC로 전환하면 차량 고장입니다. 광역선의 <code>AC ↔ DC</code> 교직전환은 자동이 아니라, <strong>중립단(N/제동)을 놓은 상태에서 G키(또는 버튼)</strong>로 직접 하며 절연구간 안이 아니어도 됩니다. 역행(P1~P5) 상태로 절연구간을 통과하거나, 역행 중 교직전환을 하거나, 직류(DC)구간에서(또는 선로 전원과 열차 전원이 맞지 않는 채) 역행하면 차량 고장으로 전역부터 다시 시작합니다. 광역선 외 차종은 교류 전용이라 직류구간에서 역행하면 고장입니다.</p>
 <p class="muted">55초 동안 입력이 없으면 경고음이 10번(14초) 울리고, 응답이 없으면 비상제동합니다. 제동 해제: Space</p>
@@ -276,7 +324,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <section class="panel s6">
 <h2>다른 KTX 운행 현황</h2>
 <div class="scroll"><table><thead><tr><th>열차</th><th>상태</th><th>위치</th><th>속도</th><th>ERR와 거리</th></tr></thead><tbody id="otherTrains"></tbody></table></div>
-<p class="muted">일반 KTX 최고 300km/h · 가감속 1km/h/s</p>
+<p class="muted">일반 KTX 최고 300km/h · 가감속 1km/h/s · 배차간격 30분 · 폐색 신호 적용(내 차 정지 시 후속 열차 줄줄이 지연)</p>
 </section>
 
 <section class="panel s12">
@@ -318,13 +366,15 @@ const $ = id => document.getElementById(id);
 const DAY = 86400;
 const PROPANE_MAX_SEC = 72000;
 const HIGH_SPEED_TYPES = new Set(["ERR", "KTX", "KTX-산천"]);
+const SEMI_HIGH_SPEED_TYPES = new Set(["새마을호 II", "무궁화호 II", "통일호 II", "ITX-새마을", "ITX-마음", "ITX-청춘"]);
 const METRO_TYPES = new Set([
   "서울광역선",
   "대전광역선",
   "대구광역선",
   "부산광역선",
   "광주광역선",
-  "양양속초강릉권역광역선"
+  "양양속초강릉권역광역선",
+  "GTX"
 ]);
 const LONG_STOP_STATIONS = new Set(["대전", "동대구", "익산", "광주송정", "전주", "순천", "밀양", "마산"]);
 
@@ -375,7 +425,6 @@ function makeStation(name, km, limit, arr, dep, platformKey) {
   };
 }
 
-// 절연구간 구분: "A-A" (교-교), "A-D" (교-직), "D-D" (직-직)
 const NEUTRAL_KIND_LABEL = Object.freeze({
   "A-A": "A-A (교-교)",
   "A-D": "A-D (교-직)",
@@ -701,10 +750,11 @@ let userTrainType = "ERR";
 let userTrainNo = "001";
 let userTrainId = "ERR 001";
 let maxLimitSpeed = 330;
+let trackLineType = "double";
 
 let speed = 0, distance = 0, direction = 0, power = 0;
 let vcb = false, pantograph = false, dieselEngine = false;
-let acdcMode = "AC"; // 광역선 교직전환 모드 ("AC" | "DC")
+let acdcMode = "AC";
 let lastAdSwitchKey = "";
 let propaneSecLeft = PROPANE_MAX_SEC;
 
@@ -780,7 +830,10 @@ function formatSec(sec) {
   if (isNaN(sec) || sec === "") return "-";
   const h = Math.floor(sec / 3600);
   const m = Math.floor((sec % 3600) / 60);
-  return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+  const s = Math.floor(sec % 60);
+  return s > 0
+    ? `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`
+    : `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
 function formatDistance() {
@@ -812,6 +865,10 @@ function isHighSpeedTrain(type) {
   return HIGH_SPEED_TYPES.has(type);
 }
 
+function isSemiHighSpeedTrain(type) {
+  return SEMI_HIGH_SPEED_TYPES.has(type);
+}
+
 function isDieselTrain(type) {
   return type === "무궁화호 II";
 }
@@ -820,7 +877,192 @@ function isMetroTrain(type) {
   return METRO_TYPES.has(type);
 }
 
-// 선로 전원 방식: A-D 절연구간을 지날 때마다 AC ↔ DC가 바뀜 (시점은 AC)
+function getBlockSectionSpec() {
+  const isSingle = trackLineType === "single";
+  const lineText = isSingle ? "단선" : "복선";
+
+  if (isMetroTrain(userTrainType)) {
+    return {
+      series: "광역선계열",
+      lineType: lineText,
+      meters: isSingle ? 300 : 200
+    };
+  }
+  if (isHighSpeedTrain(userTrainType)) {
+    return {
+      series: "고속선계열",
+      lineType: lineText,
+      meters: isSingle ? 1000 : 1500
+    };
+  }
+  if (isSemiHighSpeedTrain(userTrainType)) {
+    return {
+      series: "준고속선계열",
+      lineType: lineText,
+      meters: isSingle ? 1000 : 500
+    };
+  }
+  return {
+    series: "일반선계열",
+    lineType: lineText,
+    meters: isSingle ? 500 : 300
+  };
+}
+
+function makeAspectObj(code, baseLimit) {
+  if (code === "STOP") {
+    return {
+      code: "STOP",
+      name: "정지",
+      lamps: [null, "R", null, null],
+      speedLimit: 0,
+      cls: "bad"
+    };
+  }
+  if (code === "CALL_ON") {
+    return {
+      code: "CALL_ON",
+      name: "경계",
+      lamps: [null, "Y", null, "Y"],
+      speedLimit: Math.min(baseLimit, 45),
+      cls: "warntext"
+    };
+  }
+  if (code === "CAUTION") {
+    return {
+      code: "CAUTION",
+      name: "주의",
+      lamps: [null, null, "Y", null],
+      speedLimit: Math.min(baseLimit, 60),
+      cls: "warntext"
+    };
+  }
+  if (code === "REDUCED") {
+    return {
+      code: "REDUCED",
+      name: "감속",
+      lamps: [null, "Y", null, "G"],
+      speedLimit: Math.min(baseLimit, 105),
+      cls: "warntext"
+    };
+  }
+  return {
+    code: "CLEAR",
+    name: "진행",
+    lamps: [null, null, null, "G"],
+    speedLimit: baseLimit,
+    cls: "good"
+  };
+}
+
+function getBaseTrackSpeedLimitAt(km) {
+  let limit = maxLimitSpeed;
+  for (let i = 0; i < stations.length; i++) {
+    if (km + 0.02 >= stations[i].km && typeof stations[i].limit === "number") {
+      limit = stations[i].limit;
+    }
+  }
+  const nList = neutralSections[currentRouteKey] || [];
+  for (const n of nList) {
+    if (km >= n.start && km <= n.end && typeof n.limit === "number") {
+      limit = Math.min(limit, n.limit);
+    } else if (n.start > km && n.start - km <= 1.0 && typeof n.limit === "number") {
+      limit = Math.min(limit, n.limit);
+    }
+  }
+  return limit;
+}
+
+function evaluateBlockSignalsAt(km, obstaclesKm, baseLimit) {
+  const spec = getBlockSectionSpec();
+  const blockKm = spec.meters / 1000;
+  const aheadDists = obstaclesKm
+    .filter(okm => okm > km)
+    .map(okm => okm - km)
+    .sort((a, b) => a - b);
+
+  const nearestDist = aheadDists.length > 0 ? aheadDists[0] : Infinity;
+
+  let occupiedCount = 0;
+  const occSet = new Set();
+  for (const d of aheadDists) {
+    if (d <= blockKm * 5) {
+      occSet.add(Math.max(1, Math.ceil(d / blockKm)));
+    }
+  }
+  occupiedCount = occSet.size;
+
+  let currentCode = "CLEAR";
+  if (nearestDist <= blockKm * 0.45) {
+    currentCode = "STOP";
+  } else if (nearestDist <= blockKm * 1.0) {
+    currentCode = "CALL_ON";
+  } else if (nearestDist <= blockKm * 2.0) {
+    currentCode = "CAUTION";
+  } else if (nearestDist <= blockKm * 3.5) {
+    currentCode = "REDUCED";
+  }
+
+  const nextDist = Math.max(0, nearestDist - blockKm);
+  let nextCode = "CLEAR";
+  if (nextDist <= blockKm * 0.45 && nearestDist < Infinity) {
+    nextCode = "STOP";
+  } else if (nextDist <= blockKm * 1.0 && nearestDist < Infinity) {
+    nextCode = "CALL_ON";
+  } else if (nextDist <= blockKm * 2.0 && nearestDist < Infinity) {
+    nextCode = "CAUTION";
+  } else if (nextDist <= blockKm * 3.5 && nearestDist < Infinity) {
+    nextCode = "REDUCED";
+  }
+
+  return {
+    spec,
+    blockKm,
+    occupiedCount,
+    nearestDist,
+    current: makeAspectObj(currentCode, baseLimit),
+    next: makeAspectObj(nextCode, baseLimit)
+  };
+}
+
+function getMultiBlockStatus() {
+  const baseLimit = getBaseTrackSpeedLimitAt(distance);
+  const otherKm = trains.filter(t => t.active).map(t => t.km);
+  const sig = evaluateBlockSignalsAt(distance, otherKm, baseLimit);
+  return {
+    spec: sig.spec,
+    blockKm: sig.blockKm,
+    occupiedBlocks: sig.occupiedCount,
+    blockSpeedCap: overtakeMode ? Infinity : sig.current.speedLimit,
+    currentAspect: sig.current,
+    nextAspect: sig.next,
+    nearestGapKm: Number.isFinite(sig.nearestDist) ? sig.nearestDist : null
+  };
+}
+
+function renderSignalMast(mastEl, lamps) {
+  if (!mastEl) return;
+  mastEl.innerHTML = "";
+  for (let i = 0; i < 4; i++) {
+    const c = lamps[i];
+    const div = document.createElement("div");
+    div.className = "aspect-lamp";
+    if (c === "R") {
+      div.classList.add("lit-r");
+      div.textContent = "R";
+    } else if (c === "Y") {
+      div.classList.add("lit-y");
+      div.textContent = "Y";
+    } else if (c === "G") {
+      div.classList.add("lit-g");
+      div.textContent = "G";
+    } else {
+      div.textContent = "·";
+    }
+    mastEl.appendChild(div);
+  }
+}
+
 function trackPowerAt(km) {
   const list = (neutralSections[currentRouteKey] || []).filter(n => n.kind === "A-D");
   let mode = "AC";
@@ -830,7 +1072,6 @@ function trackPowerAt(km) {
   return mode;
 }
 
-// 열차 쪽 전원 방식: 광역선만 AC/DC 겸용, 그 외 차종은 교류 전용
 function trainPowerMode() {
   return isMetroTrain(userTrainType) ? acdcMode : "AC";
 }
@@ -845,12 +1086,10 @@ function toggleAcdcMode() {
     log("교직전환(AC/DC)은 광역선 차종에서만 사용할 수 있습니다.");
     return;
   }
-  // 중립(N) 또는 제동단이면 위치와 상관없이 교직전환 가능, 역행 중이면 고장
   if (power > 0) {
     handleNeutralFault(getNeutralInfo().active, `역행(${notchLabel}) 상태에서 교직전환을 시도했습니다.`);
     return;
   }
-  // 두 A-D 절연구간 사이(직류구간)는 DC로만 운행: 절연구간 밖에서 AC로 바꾸면 차량 고장
   if (!getNeutralInfo().active && trackPowerAt(distance) === "DC" && acdcMode === "DC") {
     handleNeutralFault(null, "직류(DC)구간에서 AC로 교직전환을 했습니다.");
     return;
@@ -884,17 +1123,10 @@ function getNeutralInfo() {
 }
 
 function getSectionSpeedLimit() {
-  let sectionLimit = maxLimitSpeed;
-  for (let i = 0; i < stations.length; i++) {
-    if (distance + 0.02 >= stations[i].km && typeof stations[i].limit === "number") {
-      sectionLimit = stations[i].limit;
-    }
-  }
-  const nInfo = getNeutralInfo();
-  if (nInfo.active && typeof nInfo.active.limit === "number") {
-    sectionLimit = Math.min(sectionLimit, nInfo.active.limit);
-  } else if (nInfo.next && nInfo.remain <= 1.0 && typeof nInfo.next.limit === "number") {
-    sectionLimit = Math.min(sectionLimit, nInfo.next.limit);
+  let sectionLimit = getBaseTrackSpeedLimitAt(distance);
+  if (!overtakeMode) {
+    const blockInfo = getMultiBlockStatus();
+    sectionLimit = Math.min(sectionLimit, blockInfo.currentAspect.speedLimit);
   }
   return sectionLimit;
 }
@@ -987,8 +1219,6 @@ function updateTrainTypeAndNo() {
       : "P5: +1.8 km/h/s · B5: −1.8 km/h/s · Space: 경계 페달 · T: 추월 모드";
 }
 
-
-
 function setSignalMode(mode) {
   initAudio();
   signalMode = mode;
@@ -1015,6 +1245,7 @@ function saveGameData() {
     customTrainTypeVal: $("customTrainType").value,
     userTrainNo,
     userTrainId,
+    trackLineType,
     currentRouteKey,
     speed, distance, direction, power,
     vcb, pantograph, dieselEngine, acdcMode, propaneSecLeft,
@@ -1024,7 +1255,7 @@ function saveGameData() {
     overtakeMode, targetGap, notchLabel
   };
   localStorage.setItem("err_save_data", JSON.stringify(data));
-  log("게임 데이터가 저장되었습니다. (교직전환 및 절연구간 정보 포함)");
+  log("게임 데이터가 저장되었습니다. (폐색구간·신호기·교직전환·절연구간 정보 포함)");
 }
 
 function loadGameData() {
@@ -1038,6 +1269,8 @@ function loadGameData() {
     $("trainTypeSelect").value = data.userTrainTypeSelect || "ERR";
     $("customTrainType").value = data.customTrainTypeVal || "";
     $("trainNoInput").value = data.userTrainNo || "001";
+    trackLineType = data.trackLineType === "single" ? "single" : "double";
+    $("trackLineTypeSelect").value = trackLineType;
     updateTrainTypeAndNo();
 
     if (data.currentRouteKey && routes[data.currentRouteKey]) {
@@ -1292,7 +1525,16 @@ function initTrains() {
   const baseStartSec = activeRoute.startHour * 3600 + activeRoute.startMinute * 60;
   for (let n = 1; n <= 109; n += 2) {
     const id = `KTX${String(n).padStart(3, "0")}`;
-    trains.push({ id, km: -1, speed: 0, active: false, departure: baseStartSec + ((n - 1) / 2) * 1200 });
+    trains.push({
+      id,
+      km: -1,
+      speed: 0,
+      active: false,
+      departure: baseStartSec + ((n - 1) / 2) * 1800,
+      simKm: null,
+      simSpeed: 0,
+      signalAspect: "CLEAR"
+    });
     const opt = document.createElement("option");
     opt.value = id;
     opt.textContent = id;
@@ -1301,7 +1543,7 @@ function initTrains() {
   $("baseTrain").value = "KTX001";
 }
 
-function getTrainState(t, nowSec) {
+function getScheduleTrainState(t, nowSec) {
   const elapsed = (nowSec - t.departure + DAY) % DAY;
   if (elapsed < 0 || elapsed > 60000) return { active: false, km: -1, speed: 0 };
 
@@ -1311,7 +1553,7 @@ function getTrainState(t, nowSec) {
     const endKm = stations[i + 1].km;
     const dist = endKm - startKm;
     const sName = stations[i].name;
-    const stopTime = i === 0 ? 0 : (LONG_STOP_STATIONS.has(sName) ? 300 : 180);
+    const stopTime = i === 0 ? 0 : (currentRouteKey === "seoul_line1" ? 30 : (LONG_STOP_STATIONS.has(sName) ? 300 : 180));
 
     const a = 1.0;
     const maxSpd = Math.min(300, typeof stations[i].limit === "number" ? stations[i].limit : 300);
@@ -1345,13 +1587,81 @@ function getTrainState(t, nowSec) {
   return elapsed >= currentT ? { active: true, km: LEN, speed: 0 } : { active: false, km: -1, speed: 0 };
 }
 
-function updateOtherTrains() {
+function getTrainState(t, nowSec) {
+  if (t.simKm !== null && t.simKm >= 0) {
+    return { active: t.simKm < LEN, km: t.simKm, speed: t.simSpeed, aspect: t.signalAspect || "CLEAR" };
+  }
+  const st = getScheduleTrainState(t, nowSec);
+  return { ...st, aspect: t.signalAspect || "CLEAR" };
+}
+
+function updateOtherTrains(dt = 0) {
   const now = deviceSeconds();
   for (const t of trains) {
-    const st = getTrainState(t, now);
-    t.active = st.active;
-    t.km = st.km;
-    t.speed = st.speed;
+    const sched = getScheduleTrainState(t, now);
+    if (!sched.active) {
+      t.active = false;
+      t.km = -1;
+      t.speed = 0;
+      t.simKm = null;
+      t.simSpeed = 0;
+      t.signalAspect = "CLEAR";
+      continue;
+    }
+    if (t.simKm === null) {
+      t.simKm = sched.km;
+      t.simSpeed = sched.speed;
+    } else if (sched.km > t.simKm && t.simSpeed < 1 && dt > 0) {
+      t.simKm = Math.min(sched.km, t.simKm + (sched.speed / 3600) * dt);
+    }
+    t.active = true;
+  }
+
+  const activeList = trains.filter(t => t.active && t.simKm !== null).sort((a, b) => b.simKm - a.simKm);
+  for (let i = 0; i < activeList.length; i++) {
+    const t = activeList[i];
+    const obstacles = [];
+    for (let j = 0; j < i; j++) obstacles.push(activeList[j].simKm);
+    if (distance > t.simKm && speed >= 0) {
+      obstacles.push(distance);
+    }
+
+    const baseLim = Math.min(300, getBaseTrackSpeedLimitAt(t.simKm));
+    const sig = evaluateBlockSignalsAt(t.simKm, obstacles, baseLim);
+    t.signalAspect = sig.current.code;
+
+    const sched = getScheduleTrainState(t, now);
+    const desiredSpd = Math.min(sched.speed > 0 ? Math.max(sched.speed, 60) : 120, sig.current.speedLimit);
+
+    if (dt > 0) {
+      if (sig.current.code === "STOP" || desiredSpd <= 0) {
+        t.simSpeed = Math.max(0, t.simSpeed - 4.0 * dt);
+      } else if (t.simSpeed > desiredSpd + 1) {
+        t.simSpeed = Math.max(desiredSpd, t.simSpeed - 2.0 * dt);
+      } else if (t.simSpeed < desiredSpd - 1 && t.simKm < LEN - 0.05) {
+        t.simSpeed = Math.min(desiredSpd, t.simSpeed + 1.0 * dt);
+      }
+
+      if (t.simSpeed > 0.05 && t.simKm < LEN) {
+        const nextKm = Math.min(LEN, t.simKm + (t.simSpeed / 3600) * dt);
+        let maxAllowedKm = nextKm;
+        for (const obs of obstacles) {
+          if (obs > t.simKm) {
+            maxAllowedKm = Math.min(maxAllowedKm, obs - 0.12);
+          }
+        }
+        if (maxAllowedKm <= t.simKm) {
+          t.simSpeed = 0;
+        } else {
+          t.simKm = maxAllowedKm;
+        }
+      } else if (t.simSpeed <= 0.05) {
+        t.simSpeed = 0;
+      }
+    }
+
+    t.km = t.simKm;
+    t.speed = t.simSpeed;
   }
 }
 
@@ -1369,17 +1679,25 @@ function getAheadAhead() {
 
 function calculateTargetSpeed() {
   const limit = getSectionSpeedLimit();
+  const blockInfo = getMultiBlockStatus();
+
   if (!overtakeMode) {
-    $("autoExplanation").textContent = "추월 모드 OFF · 수동 운전";
+    if (blockInfo.currentAspect.code !== "CLEAR") {
+      $("autoExplanation").textContent = `폐색 신호 [${blockInfo.currentAspect.name}] · 상한 ${limit} km/h (${blockInfo.spec.meters}m)`;
+    } else {
+      $("autoExplanation").textContent = "추월 모드 OFF · 폐색 진행";
+    }
     $("autoLimit").textContent = `${limit} km/h`;
     return limit;
   }
+
   const info = getAheadAhead();
   if (!info.front) {
-    $("autoExplanation").textContent = "앞앞차 미검출 · 제한속도 적용";
+    $("autoExplanation").textContent = `추월 모드 ON (폐색 무시) · 앞앞차 미검출 · 제한 ${limit} km/h`;
     $("autoLimit").textContent = `${limit} km/h`;
     return limit;
   }
+
   const g = info.gap;
   let allowed = limit;
   if (g <= 0.2) allowed = 0;
@@ -1388,7 +1706,7 @@ function calculateTargetSpeed() {
   else if (g < targetGap) allowed = Math.min(limit, 180);
   else if (g < targetGap + 1) allowed = Math.min(limit, 260);
 
-  $("autoExplanation").textContent = `${info.front.id} 기준 · 간격 ${g.toFixed(2)} km`;
+  $("autoExplanation").textContent = `추월 모드 ON (폐색 무시) · ${info.front.id} 간격 ${g.toFixed(2)} km`;
   $("autoLimit").textContent = `${Math.round(allowed)} km/h`;
   return allowed;
 }
@@ -1430,7 +1748,11 @@ function updateOtherTable() {
     const st = getTrainState(t, now);
     let actualStatus, cls;
     if (st.km >= LEN - 0.1) { actualStatus = "운행 완료"; cls = "completed"; }
-    else if (st.active) { actualStatus = "운행 중"; cls = "running"; }
+    else if (st.active) {
+      const aspLabel = st.aspect === "STOP" ? " · 정지신호" : (st.aspect === "CALL_ON" ? " · 경계신호" : (st.aspect === "CAUTION" ? " · 주의신호" : (st.aspect === "REDUCED" ? " · 감속신호" : "")));
+      actualStatus = `운행 중${aspLabel}`;
+      cls = "running";
+    }
     else if (now < t.departure) { actualStatus = "운행 전"; cls = "pending"; }
     else { actualStatus = "운행 완료"; cls = "completed"; }
 
@@ -1666,6 +1988,7 @@ function updateTrack() {
 
 function render() {
   updateTrainTypeAndNo();
+  const baseLimit = getBaseTrackSpeedLimitAt(distance);
   const secLimit = getSectionSpeedLimit();
   const ni = nextStationIndex();
   const nextLimit = ni >= 0 && typeof stations[ni].limit === "number" ? stations[ni].limit : secLimit;
@@ -1674,6 +1997,42 @@ function render() {
 
   const blinkLimit = nextLimit < secLimit && distToNext > 0 && distToNext <= 1.0;
   $("limitBox").classList.toggle("limit-blink", blinkLimit);
+
+  const blockInfo = getMultiBlockStatus();
+  const curSig = overtakeMode ? makeAspectObj("CLEAR", baseLimit) : blockInfo.currentAspect;
+  const nxtSig = overtakeMode ? makeAspectObj("CLEAR", baseLimit) : blockInfo.nextAspect;
+
+  renderSignalMast($("currentSignalMast"), curSig.lamps);
+  renderSignalMast($("nextSignalMast"), nxtSig.lamps);
+
+  $("currentSignalName").textContent = curSig.name;
+  $("currentSignalName").className = curSig.cls;
+  $("currentSignalDetail").textContent = overtakeMode
+    ? "추월 모드 ON · 폐색 무시"
+    : (curSig.code === "CLEAR"
+      ? `진행 · 제한 ${curSig.speedLimit} km/h (설정된 현재 구간 제한속력)`
+      : `${curSig.name} · 제한 ${curSig.speedLimit} km/h`);
+
+  $("nextSignalName").textContent = nxtSig.name;
+  $("nextSignalName").className = nxtSig.cls;
+  $("nextSignalDetail").textContent = overtakeMode
+    ? "추월 모드 ON · 폐색 무시"
+    : (nxtSig.code === "CLEAR"
+      ? `진행 · 제한 ${nxtSig.speedLimit} km/h (설정된 현재 구간 제한속력)`
+      : `${nxtSig.name} · 제한 ${nxtSig.speedLimit} km/h`);
+
+  $("blockSectionInfo").textContent = `${blockInfo.spec.series} ${blockInfo.spec.lineType} · ${blockInfo.spec.meters}m (${blockInfo.blockKm.toFixed(2)} km)`;
+  $("blockSectionInfo").className = blockInfo.occupiedBlocks > 0 ? "warntext" : "good";
+  if (overtakeMode) {
+    $("blockOccupancyBadge").textContent = `추월 모드 · 폐색 무시 (${blockInfo.occupiedBlocks}구간 점유)`;
+    $("blockOccupancyBadge").style.background = "#8a5d25";
+  } else if (blockInfo.occupiedBlocks > 0) {
+    $("blockOccupancyBadge").textContent = `다중폐색 허용 · 전방 ${blockInfo.occupiedBlocks}구간 점유 (${curSig.name} ${curSig.speedLimit}km/h)`;
+    $("blockOccupancyBadge").style.background = "#8a5d25";
+  } else {
+    $("blockOccupancyBadge").textContent = "다중폐색 허용 · 전방 0구간 점유";
+    $("blockOccupancyBadge").style.background = "#174b3a";
+  }
 
   const nInfo = getNeutralInfo();
   const nDistEl = $("neutralDist");
@@ -1838,9 +2197,10 @@ function tick(now) {
   const dt = Math.min((now - lastFrame) / 1000, 0.1);
   lastFrame = now;
   syncClock();
-  updateOtherTrains();
+  updateOtherTrains(dt);
 
   const limit = getSectionSpeedLimit();
+  const blockInfo = getMultiBlockStatus();
   targetSpeed = calculateTargetSpeed();
 
   if (isDieselTrain(userTrainType) && (vcb || dieselEngine)) {
@@ -1861,6 +2221,16 @@ function tick(now) {
     acceleration = power * 0.36;
   }
 
+  if (!overtakeMode && !emergency && direction === 1) {
+    if (blockInfo.currentAspect.code === "STOP") {
+      power = 0;
+      notchLabel = "N";
+      acceleration = Math.min(acceleration, -2.5);
+    } else if (speed > blockInfo.currentAspect.speedLimit + 0.5) {
+      acceleration = Math.min(acceleration, -1.6);
+    }
+  }
+
   if (overtakeMode && !emergency) {
     const info = getAheadAhead();
     if (info.front && info.gap !== null) {
@@ -1875,6 +2245,10 @@ function tick(now) {
 
   if (speed >= maxLimitSpeed && acceleration > 0) acceleration = 0;
   speed = Math.max(0, Math.min(maxLimitSpeed, speed + acceleration * dt));
+
+  if (!overtakeMode && direction === 1 && blockInfo.currentAspect.code === "STOP" && speed <= 0.15) {
+    speed = 0;
+  }
 
   if (emergency && ebToLimit && speed <= limit) {
     speed = limit;
@@ -1914,9 +2288,6 @@ function tick(now) {
     distance = Math.max(0, Math.min(LEN, distance + direction * speed / 3600 * dt));
   }
 
-  // 절연구간 통과 판정: 중립(N) 또는 제동단 허용, 역행은 고장
-  // 교직전환(AC/DC)은 A-D 절연구간 안에서 수동(G)으로만 가능하며 자동 전환은 없음
-  // 절연구간 밖에서는 선로 전원과 열차 전원이 다르면(직류구간 포함) 역행 시 고장
   const nInfo = getNeutralInfo();
   if (!isDieselTrain(userTrainType) && speed > 0.1 && power > 0) {
     if (nInfo.active) {
@@ -1985,7 +2356,7 @@ function pedalPress() {
 function toggleOvertake() {
   initAudio();
   overtakeMode = !overtakeMode;
-  log(`추월 모드 ${overtakeMode ? "ON · 앞앞차 기준" : "OFF"}`);
+  log(`추월 모드 ${overtakeMode ? "ON · 폐색 무시" : "OFF · 폐색 적용"}`);
   render();
   updateTrack();
 }
@@ -2005,6 +2376,13 @@ function notchDown() {
 }
 
 $("routeSelect").addEventListener("change", e => { initAudio(); changeRoute(e.target.value); });
+$("trackLineTypeSelect").addEventListener("change", e => {
+  initAudio();
+  trackLineType = e.target.value === "single" ? "single" : "double";
+  const spec = getBlockSectionSpec();
+  log(`선로 구분 변경: ${spec.series} ${spec.lineType} · 폐색구간 ${spec.meters}m (다중폐색 허용)`);
+  render();
+});
 $("trainTypeSelect").addEventListener("change", () => { updateTrainTypeAndNo(); syncAcdcToTrack(); updateTrack(); render(); });
 $("customTrainType").addEventListener("input", () => { updateTrainTypeAndNo(); updateTrack(); render(); });
 $("trainNoInput").addEventListener("input", () => { updateTrainTypeAndNo(); updateTrack(); render(); });
@@ -2102,7 +2480,7 @@ window.addEventListener("blur", () => heldKeys.clear());
 changeRoute("gyeongbu");
 populateYardStationSelect();
 updateStationTrackDiagram();
-log("시뮬레이터 시작 · 교직전환은 중립 시 수동(G), 역행 시 고장");
+log("시뮬레이터 시작 · KTX 배차간격 30분 적용");
 requestAnimationFrame(tick);
 </script>
 </body>
