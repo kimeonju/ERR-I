@@ -73,10 +73,10 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 .signal-grid{display:grid;grid-template-columns:repeat(3,minmax(90px,130px));gap:8px;align-items:start}
 .signal-ats-col{display:flex;flex-direction:column;gap:8px}
 
-/* 폐색 신호기 2개 (왼쪽: 지금, 오른쪽: 다음) */
+/* 폐색 신호기 2개 (왼쪽: 지금, 오른쪽: 다음) · 등 5개 */
 .block-signals-wrap{display:grid;grid-template-columns:repeat(2,minmax(220px,1fr));gap:10px;margin-top:8px}
 .block-signal-card{background:#0d1520;border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;align-items:center;gap:12px}
-.aspect-mast{background:#070c13;border:1px solid #3c5067;border-radius:9px;padding:6px;display:flex;flex-direction:column;gap:5px;width:36px;flex-shrink:0}
+.aspect-mast{background:#070c13;border:1px solid #3c5067;border-radius:9px;padding:6px;display:flex;flex-direction:column;gap:4px;width:36px;flex-shrink:0}
 .aspect-lamp{width:22px;height:22px;border-radius:50%;background:#182230;border:1px solid #324459;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#6c7f96}
 .aspect-lamp.lit-r{background:var(--red);border-color:#ffd0d6;color:#1b0407;box-shadow:0 0 8px rgba(255,100,116,.7)}
 .aspect-lamp.lit-y{background:var(--yellow);border-color:#fff0c2;color:#231800;box-shadow:0 0 8px rgba(255,209,102,.7)}
@@ -90,7 +90,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 #otherTrains tr.completed,#otherTrains tr.completed td{color:#ff6474}
 #timetable tr.pending,#timetable tr.pending td,
 #otherTrains tr.pending,#otherTrains tr.pending td{color:#ffd166}
-#stationTrackTrains tr.own,#stationTrackTrains tr.own td{color:#ffd166}
+#stationTrackTrains tr.own,#stationTrackTrains tr.own td{color:#ffd43b}
 #stationTrackTrains tr.other,#stationTrackTrains tr.other td{color:#ff6474}
 #stationTrackTrains tr.empty,#stationTrackTrains tr.empty td{color:#47e59b}
 @media(max-width:850px){.s8,.s6,.s4{grid-column:span 12}.big{font-size:36px}.block-signals-wrap{grid-template-columns:1fr}}
@@ -144,13 +144,6 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <label for="trainNoInput" style="margin:0;font-weight:bold;">번호:</label>
 <input id="trainNoInput" type="text" value="001" style="width:65px;">
 </div>
-<div class="route-selector">
-<label for="trackLineTypeSelect" style="margin:0;font-weight:bold;">선로:</label>
-<select id="trackLineTypeSelect">
-<option value="double" selected>복선</option>
-<option value="single">단선</option>
-</select>
-</div>
 <button id="saveGame" class="active">💾 게임 저장</button>
 <button id="loadGame">📂 저장 불러오기</button>
 <div class="route-selector" style="margin-left:5px;">
@@ -186,7 +179,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 
 <div class="stat" id="blockSectionBox" style="grid-column:span 3;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
   <div>
-    <small>폐색구간 기준 · 점유 현황 (다중폐색 허용 · 5현시)</small>
+    <small>폐색구간 기준 · 점유 현황 (다중폐색 허용 · 5현시 · 5등)</small>
     <strong id="blockSectionInfo" class="good">고속선계열 복선 · 1500m (1.50 km)</strong>
   </div>
   <span id="blockOccupancyBadge" class="badge">다중폐색 허용 · 전방 0구간 점유</span>
@@ -236,12 +229,12 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 </div>
 <p class="muted" id="signalStatusText">현재 신호모드: ATC · ATS 경보 확인(ACK) 대기 상태 없음</p>
 
-<h3>폐색 신호기 · 5현시 (왼쪽: 지금 · 오른쪽: 다음)</h3>
+<h3>폐색 신호기 · 5현시 · 등 5개 (왼쪽: 지금 · 오른쪽: 다음)</h3>
 <div class="block-signals-wrap">
   <div class="block-signal-card" id="currentBlockSignalCard">
     <div class="aspect-mast" id="currentSignalMast"></div>
     <div class="aspect-meta">
-      <small>현재 폐색 신호기 (지금)</small>
+      <small>현재 폐색 신호기 (지금 · 5등)</small>
       <strong id="currentSignalName" class="good">진행</strong>
       <small id="currentSignalDetail">제한: 설정된 현재 구간 제한속력</small>
     </div>
@@ -249,7 +242,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
   <div class="block-signal-card" id="nextBlockSignalCard">
     <div class="aspect-mast" id="nextSignalMast"></div>
     <div class="aspect-meta">
-      <small>다음 폐색 신호기 (다음)</small>
+      <small>다음 폐색 신호기 (다음 · 5등)</small>
       <strong id="nextSignalName" class="good">진행</strong>
       <small id="nextSignalDetail">제한: 설정된 현재 구간 제한속력</small>
     </div>
@@ -296,8 +289,8 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <div class="stat"><small>경계장치</small><strong id="vigilance" class="good">정상</strong></div>
 <div class="stat"><small>비상제동</small><strong id="emergencyStatus">해제</strong></div>
 </div>
-<p class="muted">폐색 신호기 5현시: 2번째 R = 정지(0 km/h), 2·4번째 Y,Y = 경계(45 km/h), 3번째 Y = 주의(60 km/h), 2·4번째 Y,G = 감속(105 km/h), 4번째 G = 진행(현재 구간 제한속력). 추월 모드 시 폐색을 무시합니다.</p>
-<p class="muted">폐색구간 기준: 광역선계열 복선 200m, 광역선계열 단선·일반선계열 복선 300m, 일반선계열 단선·준고속선계열 복선 500m, 준고속선계열 단선·고속선계열 단선 1000m, 고속선계열 복선 1500m이며 다중폐색을 허용합니다.</p>
+<p class="muted">폐색 신호기 5현시(등 5개): 2번째 R = 정지(0 km/h), 2·4번째 Y,Y = 경계(45 km/h), 3번째 Y = 주의(60 km/h), 2·4번째 Y,G = 감속(105 km/h), 4번째 G = 진행(현재 구간 제한속력). 추월 모드 시 폐색을 무시합니다.</p>
+<p class="muted">폐색구간 기준은 노선 코드의 단·복선 설정(현재 전 노선 복선)과 차종 계열에 따라 결정됩니다: 광역선계열 복선 200m / 단선 300m, 일반선계열 복선 300m / 단선 500m, 준고속선계열 복선 500m / 단선 1000m, 고속선계열 복선 1500m / 단선 1000m이며 다중폐색을 허용합니다.</p>
 <p class="muted">구간 제한속도(절연구간 통과제한속도 포함)를 10초 넘게 초과하면 경고음이 울리고, 14초 안에 감속하지 않으면 제한속도까지만 비상제동합니다.</p>
 <p class="muted">절연구간(<strong>A-A</strong> 교-교, <strong>A-D</strong> 교-직, <strong>D-D</strong> 직-직) 통과 시 <strong>N(중립)</strong> 또는 <strong>제동단(B1~B5, EB)</strong>으로 두어야 하며, 지정된 <strong>통과제한속도</strong>를 준수해야 합니다. 두 교직(A-D) 절연구간 사이는 직류구간으로, DC로만 운행하며 이 구간 안에서 AC로 전환하면 차량 고장입니다. 광역선의 <code>AC ↔ DC</code> 교직전환은 자동이 아니라, <strong>중립단(N/제동)을 놓은 상태에서 G키(또는 버튼)</strong>로 직접 하며 절연구간 안이 아니어도 됩니다. 역행(P1~P5) 상태로 절연구간을 통과하거나, 역행 중 교직전환을 하거나, 직류(DC)구간에서(또는 선로 전원과 열차 전원이 맞지 않는 채) 역행하면 차량 고장으로 전역부터 다시 시작합니다. 광역선 외 차종은 교류 전용이라 직류구간에서 역행하면 고장입니다.</p>
 <p class="muted">55초 동안 입력이 없으면 경고음이 10번(14초) 울리고, 응답이 없으면 비상제동합니다. 제동 해제: Space</p>
@@ -365,6 +358,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 const $ = id => document.getElementById(id);
 const DAY = 86400;
 const PROPANE_MAX_SEC = 72000;
+const SIGNAL_LAMP_COUNT = 5;
 const HIGH_SPEED_TYPES = new Set(["ERR", "KTX", "KTX-산천"]);
 const SEMI_HIGH_SPEED_TYPES = new Set(["새마을호 II", "무궁화호 II", "통일호 II", "ITX-새마을", "ITX-마음", "ITX-청춘"]);
 const METRO_TYPES = new Set([
@@ -512,9 +506,10 @@ const neutralSections = {
   ], 
 };
 
+/* 노선 코드에서 단·복선(lineType: "double" | "single") 지정 — 현재 전 노선 복선("double") */
 const routes = {
   gyeongbu: {
-    name: "경부선", startName: "서울", endName: "부산센텀", len: 442.2, startHour: 5, startMinute: 0,
+    name: "경부선", lineType: "double", startName: "서울", endName: "부산센텀", len: 442.2, startHour: 5, startMinute: 0,
     stations: [
       makeStation("서울",0,220,4*3600+50*60,5*3600,"terminal_8"),
       makeStation("영등포",9.1,220,5*3600+8*60,5*3600+10*60,"island_4"),
@@ -546,7 +541,7 @@ const routes = {
     majorMarks: [{n:"서울",k:0},{n:"수원",k:41.5},{n:"대전",k:166.3},{n:"동대구",k:326.3},{n:"경주",k:388.0},{n:"부산센텀",k:442.2}]
   },
   honam: {
-    name: "호남선", startName: "서울", endName: "목포", len: 373.8, startHour: 5, startMinute: 10,
+    name: "호남선", lineType: "double", startName: "서울", endName: "목포", len: 373.8, startHour: 5, startMinute: 10,
     stations: [
       makeStation("서울",0,170,"",5*3600+15*60,"terminal_8"),
       makeStation("용산",3.2,170,5*3600+20*60,5*3600+22*60,"side_island_6"),
@@ -563,7 +558,7 @@ const routes = {
     majorMarks: [{n:"서울",k:0},{n:"광명",k:17.7},{n:"오송",k:132.6},{n:"익산",k:208.6},{n:"광주송정",k:307.0},{n:"목포",k:373.8}]
   },
   jeolla: {
-    name: "전라선", startName: "서울", endName: "여수엑스포", len: 389.0, startHour: 5, startMinute: 15,
+    name: "전라선", lineType: "double", startName: "서울", endName: "여수엑스포", len: 389.0, startHour: 5, startMinute: 15,
     stations: [
       makeStation("서울",0,170,"",5*3600+15*60,"terminal_8"),
       makeStation("용산",3.2,170,5*3600+20*60,5*3600+22*60,"side_island_6"),
@@ -582,7 +577,7 @@ const routes = {
     majorMarks: [{n:"서울",k:0},{n:"용산",k:3.2},{n:"오송",k:132.6},{n:"익산",k:208.6},{n:"전주",k:234.1},{n:"순천",k:338.9},{n:"여수엑스포",k:389.0}]
   },
   gyeongjeon: {
-    name: "경전선", startName: "서울", endName: "진주", len: 452.0, startHour: 5, startMinute: 20,
+    name: "경전선", lineType: "double", startName: "서울", endName: "진주", len: 452.0, startHour: 5, startMinute: 20,
     stations: [
       makeStation("서울",0,170,"",5*3600+20*60,"terminal_8"),
       makeStation("광명",17,330,5*3600+37*60,5*3600+40*60,"island_4"),
@@ -599,7 +594,7 @@ const routes = {
     majorMarks: [{n:"서울",k:0},{n:"대전",k:166.3},{n:"동대구",k:293.1},{n:"밀양",k:381.6},{n:"마산",k:426.4},{n:"진주",k:452.0}]
   },
   donghae: {
-    name: "동해선", startName: "서울", endName: "포항", len: 365.0, startHour: 5, startMinute: 25,
+    name: "동해선", lineType: "double", startName: "서울", endName: "포항", len: 365.0, startHour: 5, startMinute: 25,
     stations: [
       makeStation("서울",0,330,"",5*3600+25*60,"terminal_8"),
       makeStation("광명",17,330,5*3600+42*60,5*3600+45*60,"island_4"),
@@ -613,7 +608,7 @@ const routes = {
     majorMarks: [{n:"서울",k:0},{n:"대전",k:166.3},{n:"동대구",k:293.1},{n:"포항",k:365.0}]
   },
   yangyang: {
-    name: "양양선", startName: "서울", endName: "낙산사", len: 187.0, startHour: 5, startMinute: 5,
+    name: "양양선", lineType: "double", startName: "서울", endName: "낙산사", len: 187.0, startHour: 5, startMinute: 5,
     stations: [
       makeStation("서울", 0, 220, 4*3600+55*60, 5*3600+5*60, "terminal_8"),
       makeStation("용산", 3.2, 190, 5*3600+10*60, 5*3600+15*60, "side_island_6"),
@@ -630,7 +625,7 @@ const routes = {
     majorMarks: [{n:"서울",k:0},{n:"가평설악",k:59.2},{n:"춘천조양",k:86.8},{n:"동홍천",k:103.4},{n:"낙산사",k:187.0}]
   },
   sokcho: {
-    name: "속초선", startName: "서울", endName: "속초", len: 199.0, startHour: 5, startMinute: 5,
+    name: "속초선", lineType: "double", startName: "서울", endName: "속초", len: 199.0, startHour: 5, startMinute: 5,
     stations: [
       makeStation("서울", 0, 220, 4*3600+55*60, 5*3600+5*60, "terminal_8"),
       makeStation("용산", 3.2, 190, 5*3600+10*60, 5*3600+15*60, "side_island_6"),
@@ -648,7 +643,7 @@ const routes = {
     majorMarks: [{n:"서울",k:0},{n:"가평설악",k:59.2},{n:"춘천조양",k:86.8},{n:"동홍천",k:103.4}]
   },
   gangneung: {
-    name: "강릉선", startName: "서울", endName: "강릉", len: 228.0, startHour: 5, startMinute: 5,
+    name: "강릉선", lineType: "double", startName: "서울", endName: "강릉", len: 228.0, startHour: 5, startMinute: 5,
     stations: [
       makeStation("서울", 0, 220, 4*3600+55*60, 5*3600+5*60, "terminal_8"),
       makeStation("용산", 3.2, 190, 5*3600+10*60, 5*3600+15*60, "side_island_6"),
@@ -665,7 +660,7 @@ const routes = {
     majorMarks: [{n:"서울",k:0},{n:"가평설악",k:59.2},{n:"춘천조양",k:86.8},{n:"동홍천",k:103.4}]
   },
   jungang: {
-    name: "중앙선", startName: "서울", endName: "영천", len: 305.9, startHour: 5, startMinute: 5,
+    name: "중앙선", lineType: "double", startName: "서울", endName: "영천", len: 305.9, startHour: 5, startMinute: 5,
     stations: [
       makeStation("서울", 0, 220, 4*3600+55*60, 5*3600+5*60, "terminal_8"),
       makeStation("용산", 3.2, 190, 5*3600+10*60, 5*3600+15*60, "side_island_6"),
@@ -690,7 +685,7 @@ const routes = {
     majorMarks: [{n:"서울",k:0},{n:"원주",k:110.6},{n:"도담",k:164.4},{n:"안동",k:219.4},{n:"신녕",k:288.9},{n:"영천",k:305.9}]
   },
   nambu_naeryuk: {
-    name: "남부내륙선", startName: "서울", endName: "거제", len: 390.0, startHour: 5, startMinute: 0,
+    name: "남부내륙선", lineType: "double", startName: "서울", endName: "거제", len: 390.0, startHour: 5, startMinute: 0,
     stations: [
       makeStation("서울",0,220,4*3600+50*60,5*3600,"terminal_8"),
       makeStation("영등포",9.1,220,5*3600+8*60,5*3600+10*60,"island_4"),
@@ -715,7 +710,7 @@ const routes = {
     majorMarks: [{n:"서울",k:0},{n:"수원",k:41.5},{n:"대전",k:166.3},{n:"김천",k:253.8},{n:"진주",k:355.0},{n:"거제",k:390.0}]
   }, 
   seoul_line1: {
-    name: "서울1호선", startName: "광운대", endName: "영등포", len: 21.6, startHour: 5, startMinute: 0,
+    name: "서울1호선", lineType: "double", startName: "광운대", endName: "영등포", len: 21.6, startHour: 5, startMinute: 0,
     stations: [
       makeStation("광운대",0,110,4*3600+50*60,5*3600,"island_2"),
       makeStation("신이문",2.5,110,5*3600+6*60,5*3600+6*60+30,"side_2"),
@@ -750,7 +745,6 @@ let userTrainType = "ERR";
 let userTrainNo = "001";
 let userTrainId = "ERR 001";
 let maxLimitSpeed = 330;
-let trackLineType = "double";
 
 let speed = 0, distance = 0, direction = 0, power = 0;
 let vcb = false, pantograph = false, dieselEngine = false;
@@ -877,8 +871,12 @@ function isMetroTrain(type) {
   return METRO_TYPES.has(type);
 }
 
+function getRouteLineType() {
+  return activeRoute && activeRoute.lineType === "single" ? "single" : "double";
+}
+
 function getBlockSectionSpec() {
-  const isSingle = trackLineType === "single";
+  const isSingle = getRouteLineType() === "single";
   const lineText = isSingle ? "단선" : "복선";
 
   if (isMetroTrain(userTrainType)) {
@@ -909,7 +907,7 @@ function getBlockSectionSpec() {
   };
 }
 
-/* 5현시 기준:
+/* 5현시 · 등 5개 기준:
    1. 정지: 2번째 R (0 km/h)
    2. 경계: 2·4번째 Y, Y (45 km/h)
    3. 주의: 3번째 Y (60 km/h)
@@ -920,7 +918,7 @@ function makeAspectObj(code, baseLimit) {
     return {
       code: "STOP",
       name: "정지",
-      lamps: [null, "R", null, null],
+      lamps: [null, "R", null, null, null],
       speedLimit: 0,
       cls: "bad"
     };
@@ -929,7 +927,7 @@ function makeAspectObj(code, baseLimit) {
     return {
       code: "CALL_ON",
       name: "경계",
-      lamps: [null, "Y", null, "Y"],
+      lamps: [null, "Y", null, "Y", null],
       speedLimit: Math.min(baseLimit, 45),
       cls: "warntext"
     };
@@ -938,7 +936,7 @@ function makeAspectObj(code, baseLimit) {
     return {
       code: "CAUTION",
       name: "주의",
-      lamps: [null, null, "Y", null],
+      lamps: [null, null, "Y", null, null],
       speedLimit: Math.min(baseLimit, 60),
       cls: "warntext"
     };
@@ -947,7 +945,7 @@ function makeAspectObj(code, baseLimit) {
     return {
       code: "REDUCED",
       name: "감속",
-      lamps: [null, "Y", null, "G"],
+      lamps: [null, "Y", null, "G", null],
       speedLimit: Math.min(baseLimit, 105),
       cls: "warntext"
     };
@@ -955,7 +953,7 @@ function makeAspectObj(code, baseLimit) {
   return {
     code: "CLEAR",
     name: "진행",
-    lamps: [null, null, null, "G"],
+    lamps: [null, null, null, "G", null],
     speedLimit: baseLimit,
     cls: "good"
   };
@@ -1039,10 +1037,11 @@ function getMultiBlockStatus() {
 function renderSignalMast(mastEl, lamps) {
   if (!mastEl) return;
   mastEl.innerHTML = "";
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < SIGNAL_LAMP_COUNT; i++) {
     const c = lamps[i];
     const div = document.createElement("div");
     div.className = "aspect-lamp";
+    div.title = `${i + 1}번째 등`;
     if (c === "R") {
       div.classList.add("lit-r");
       div.textContent = "R";
@@ -1241,7 +1240,6 @@ function saveGameData() {
     customTrainTypeVal: $("customTrainType").value,
     userTrainNo,
     userTrainId,
-    trackLineType,
     currentRouteKey,
     speed, distance, direction, power,
     vcb, pantograph, dieselEngine, acdcMode, propaneSecLeft,
@@ -1251,7 +1249,7 @@ function saveGameData() {
     overtakeMode, targetGap, notchLabel
   };
   localStorage.setItem("err_save_data", JSON.stringify(data));
-  log("게임 데이터가 저장되었습니다. (폐색구간·5현시 신호기·교직전환·절연구간 정보 포함)");
+  log("게임 데이터가 저장되었습니다. (노선 단·복선 설정·폐색구간·5현시 5등 신호기·교직전환·절연구간 정보 포함)");
 }
 
 function loadGameData() {
@@ -1265,8 +1263,6 @@ function loadGameData() {
     $("trainTypeSelect").value = data.userTrainTypeSelect || "ERR";
     $("customTrainType").value = data.customTrainTypeVal || "";
     $("trainNoInput").value = data.userTrainNo || "001";
-    trackLineType = data.trackLineType === "single" ? "single" : "double";
-    $("trackLineTypeSelect").value = trackLineType;
     updateTrainTypeAndNo();
 
     if (data.currentRouteKey && routes[data.currentRouteKey]) {
@@ -1387,7 +1383,8 @@ function changeRoute(key) {
   updateTrack();
   updateStationTrackDiagram();
   render();
-  log(`${activeRoute.name} 노선으로 변경되었습니다. (현재 제한속도: ${getSectionSpeedLimit()} km/h)`);
+  const spec = getBlockSectionSpec();
+  log(`${activeRoute.name} (${spec.lineType}) 노선으로 변경되었습니다. · 폐색구간 ${spec.meters}m · 현재 제한속도: ${getSectionSpeedLimit()} km/h`);
 }
 
 function setNotch(v) {
@@ -2372,13 +2369,6 @@ function notchDown() {
 }
 
 $("routeSelect").addEventListener("change", e => { initAudio(); changeRoute(e.target.value); });
-$("trackLineTypeSelect").addEventListener("change", e => {
-  initAudio();
-  trackLineType = e.target.value === "single" ? "single" : "double";
-  const spec = getBlockSectionSpec();
-  log(`선로 구분 변경: ${spec.series} ${spec.lineType} · 폐색구간 ${spec.meters}m (다중폐색 허용 · 5현시)`);
-  render();
-});
 $("trainTypeSelect").addEventListener("change", () => { updateTrainTypeAndNo(); syncAcdcToTrack(); updateTrack(); render(); });
 $("customTrainType").addEventListener("input", () => { updateTrainTypeAndNo(); updateTrack(); render(); });
 $("trainNoInput").addEventListener("input", () => { updateTrainTypeAndNo(); updateTrack(); render(); });
@@ -2476,7 +2466,7 @@ window.addEventListener("blur", () => heldKeys.clear());
 changeRoute("gyeongbu");
 populateYardStationSelect();
 updateStationTrackDiagram();
-log("시뮬레이터 시작 · KTX 배차간격 30분 · 5현시 폐색 적용");
+log("시뮬레이터 시작 · KTX 배차간격 30분 · 5현시(등 5개) 폐색 적용");
 requestAnimationFrame(tick);
 </script>
 </body>
