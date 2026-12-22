@@ -445,6 +445,7 @@ const neutralSections = {
     { start: 50.0, end: 50.025, limit: 120, kind: "A-A", name: "덕소-양평 절연구간" },
     { start: 67.0, end: 67.025, limit: 120, kind: "A-A", name: "양평-용문 절연구간" },
     { start: 125.0, end: 125.025, limit: 150, kind: "A-A", name: "원주-제천 절연구간" },
+    { start: 169.9, end: 170.01, limit: 140, kind: "A-A", name: "도담-단양 절연구간" },
     { start: 210.0, end: 210.025, limit: 150, kind: "A-A", name: "영주-안동 절연구간" },
     { start: 265.0, end: 265.025, limit: 150, kind: "A-A", name: "탑리-화본 절연구간" }
   ],
