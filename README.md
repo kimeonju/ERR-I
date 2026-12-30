@@ -108,10 +108,11 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 .station-legend .legend-own{color:#ffd43b}
 .station-legend .legend-other{color:#4da3ff}
 .station-legend b{color:var(--text)}
+.block-signal-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.block-signal-col{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
 </style>
 </head>
 
-<script src="err-link.js"></script>
 
 <body>
 <header>
@@ -224,20 +225,21 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 </div>
 <button id="modeATP">ATP</button>
 </div>
-<div class="block-signal-box" id="blockSignalBox">
-  <div class="signal-mast-wrap" aria-label="세로형 폐색 신호기">
-    <div class="signal-head">
-      <span class="signal-lamp" id="lamp0"></span>
-      <span class="signal-lamp" id="lamp1"></span>
-      <span class="signal-lamp" id="lamp2"></span>
-      <span class="signal-lamp" id="lamp3"></span>
-      <span class="signal-lamp" id="lamp4"></span>
+<div class="block-signal-box" id="blockSignalBox" style="flex-direction:column;align-items:stretch">
+  <div class="block-signal-pair">
+    <div class="block-signal-col">
+      <div class="signal-mast-wrap" aria-label="폐색 신호기"><div class="signal-head"><span class="signal-lamp" id="lamp0"></span><span class="signal-lamp" id="lamp1"></span><span class="signal-lamp" id="lamp2"></span><span class="signal-lamp" id="lamp3"></span><span class="signal-lamp" id="lamp4"></span></div><div class="signal-post"></div></div>
+      <b>이번 폐색 신호기</b>
+      <div><code id="blockSignalCode">G</code> <strong id="blockSignalDesc" class="good">진행 · 구간별 제한속력</strong></div>
     </div>
-    <div class="signal-post"></div>
+    <div class="block-signal-col">
+      <div class="signal-mast-wrap" aria-label="폐색 신호기"><div class="signal-head"><span class="signal-lamp" id="nlamp0"></span><span class="signal-lamp" id="nlamp1"></span><span class="signal-lamp" id="nlamp2"></span><span class="signal-lamp" id="nlamp3"></span><span class="signal-lamp" id="nlamp4"></span></div><div class="signal-post"></div></div>
+      <b>다음 폐색 신호기</b>
+      <div><code id="nextSignalCode">G</code> <strong id="nextSignalDesc" class="good">진행 · 구간별 제한속력</strong></div>
+    </div>
   </div>
   <div class="block-signal-info">
     <small id="blockSignalSpec">폐색구간: 고속선계열 · 복선 1500m (다중폐색 점유 허용 / 1폐색 1열차 배타)</small>
-    <div><code id="blockSignalCode">G</code> <strong id="blockSignalDesc" class="good">진행 · 구간별 제한속력</strong></div>
     <small id="blockSignalGap" class="muted">내 점유 폐색: #1 · 전방 점유 폐색 없음</small>
   </div>
 </div>
@@ -1058,7 +1060,7 @@ function formatSignalAspects(lamps) {
 }
 
 /* 폐색 신호기 (세로형 5현시 · X 미표시 / 추월 시 폐색 무시 / 추월 대상 앞차 기준 폐색 계산) */
-function getBlockSignalInfo() {
+function getBlockSignalInfo(aheadBlocks = 0) {
   const blockKm = getBlockLengthKm();
 
   if (overtakeMode) {
@@ -1098,7 +1100,7 @@ function getBlockSignalInfo() {
   }
 
   const occ = buildBlockOccupancyMap("__USER__");
-  const curBlock = blockIndexAt(distance);
+  const curBlock = blockIndexAt(distance) + aheadBlocks;
   let nearestOccupiedBlock = null;
   let blockerTrainId = null;
 
@@ -1114,7 +1116,7 @@ function getBlockSignalInfo() {
     .filter(t => t.active && t.km > distance)
     .sort((a, b) => a.km - b.km);
   const nearest = ahead[0] || null;
-  const gap = nearest ? nearest.km - distance : null;
+  const gap = nearest ? nearest.km - distance - aheadBlocks * blockKm : null;
 
   if (nearestOccupiedBlock === curBlock + 1 || (gap !== null && gap <= blockKm * 0.5)) {
     return {
@@ -2352,6 +2354,14 @@ function renderBlockSignal() {
   $("blockSignalCode").textContent = displayCode;
   $("blockSignalDesc").textContent = sig.label;
   $("blockSignalDesc").className = sig.cls;
+  const next = getBlockSignalInfo(1);
+  next.lamps.forEach((state, idx) => {
+    const el = $(`nlamp${idx}`);
+    el.className = "signal-lamp" + (state === "X" ? "" : " on-" + state.toLowerCase());
+  });
+  $("nextSignalCode").textContent = next.code;
+  $("nextSignalDesc").textContent = next.label;
+  $("nextSignalDesc").className = next.cls;
 
   if (overtakeMode) {
     const refBlocks = sig.refTrain ? getOccupiedBlocksForKm(sig.refKm).map(b => `#${b + 1}`).join(", ") : "없음";
@@ -2839,5 +2849,6 @@ updateStationTrackDiagram();
 log("시뮬레이터 시작 · 추월당하는 열차 다음 역 신호 진행(G)까지 정차 반영");
 requestAnimationFrame(tick);
 </script>
+<script src="err-link.js"></script>
 </body>
 </html>
