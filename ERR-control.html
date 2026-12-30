@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ERR 관제 · 경부선</title>
+<style>
+:root{color-scheme:dark;--bg:#14232b;--panel:#1c303a;--line:#6f8790;--ink:#e8eeea;--occ:#ff5a4f;--ok:#5ee08a;--warn:#ffd23f}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,"Malgun Gothic",sans-serif;padding:12px}
+h1{font-size:20px;margin:0}h2{font-size:15px;margin:16px 0 6px}
+header,.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}header{justify-content:space-between}
+button,select,input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);padding:4px 10px}
+button{cursor:pointer}button.red{border-color:var(--occ);color:var(--occ)}
+.scroll{overflow-x:auto;background:var(--panel)}
+svg{min-width:1100px;width:100%;display:block}svg text{fill:var(--ink);font-size:11px}
+table{width:100%;border-collapse:collapse;min-width:640px}
+td,th{text-align:left;padding:4px 8px;border-bottom:1px solid #ffffff1f}
+tr.sel{background:#ffffff1c}tbody tr{cursor:pointer}
+#log{height:140px;overflow:auto;background:var(--panel);padding:6px 8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>ERR 종합관제 · 경부선</h1>
+  <div class="tools">
+    <span id="link">ERR 연결 대기</span>
+    <b id="clock"></b>
+    <button id="all" class="red">전 열차 비상정지</button>
+  </div>
+</header>
+
+<h2>선로 현황판 (위: 하행, 아래: 상행 / 구간을 누르면 차단·해제)</h2>
+<div class="scroll"><svg id="map" viewBox="0 0 1200 190"></svg></div>
+
+<h2>무선 교신</h2>
+<div class="tools">
+  <label><input type="checkbox" id="ai" checked> AI 관제사</label>
+  <button id="ptt">🎙 송신 (S → 3)</button>
+  <input id="say" placeholder="예: ERR 출발 허가 요청" style="flex:1;min-width:200px" aria-label="지령 입력">
+  <label><input type="checkbox" id="snd" checked> 음성 출력</label>
+  <span id="heard">기관사: “출발 허가 요청” “위치 보고” “고장 발생” “조치 완료”</span>
+</div>
+
+<h2>열차 지령</h2>
+<div class="tools">
+  <b id="pick">아래 표에서 열차를 선택하세요</b>
+  <button data-c="hold">정지 지시</button>
+  <button data-c="go">운행 재개</button>
+  <button data-c="limit">서행 적용</button>
+  <input id="lim" type="number" value="90" min="10" max="300" style="width:70px" aria-label="서행 속도">km/h
+</div>
+<div class="scroll"><table><thead><tr><th>열차</th><th>방향</th><th>위치</th><th>속도</th><th>신호</th><th>지연</th><th>지령</th></tr></thead><tbody id="rows"></tbody></table></div>
+
+<h2>관제 기록</h2>
+<div id="log"></div>
+
+<script>
+// 역 거리(km)는 근삿값입니다. 시뮬레이터의 값에 맞게 고쳐 주세요.
+const ST=[["서울",0],["영등포",9],["수원",41],["평택",75],["천안",97],["대전",166],["김천",254],["구미",276],["동대구",323],["밀양",378],["부산",432],["부산센텀",442.2]];
+const END=442.2, SEC=6, VMAX=300, ACC=1, FIRST=5*3600, LAST=23*3600, GAP=1800;
+const BL=END/Math.ceil(END/SEC), N=Math.round(END/BL);
+const closed=new Set(), trains=[];
+let live=false, t, next=FIRST, no=[101,102], sel=null;
+const $=id=>document.getElementById(id);
+const hm=s=>[s/3600,s/60%60,s%60].map(v=>String(Math.floor(v)).padStart(2,"0")).join(":");
+const km=r=>r.dir>0?r.d:END-r.d;            // d: 출발역부터 달린 거리
+const block=r=>Math.min(N-1,Math.floor(km(r)/BL));
+function log(m){const p=document.createElement("div");p.textContent=hm(t)+"  "+m;$("log").prepend(p);while($("log").childNodes.length>100)$("log").lastChild.remove()}
+
+function spawn(){
+  [1,-1].forEach((dir,i)=>{
+    trains.push({id:"KTX "+no[i],dir,d:0,v:0,lim:VMAX,hold:false,dwell:0,stop:1,start:next,sig:"G"});
+    no[i]+=2;
+  });
+  next+=GAP;
+}
+// 앞 폐색 상태에 따른 신호와 허용 속도
+function signal(r){
+  const b=block(r);
+  for(let k=1;k<=4;k++){
+    const x=b+k*r.dir;
+    if(x<0||x>=N)break;
+    if(closed.has(r.dir+":"+x)||trains.some(o=>o!==r&&o.dir===r.dir&&block(o)===x))
+      return [["R",0],["Y-Y",25],["Y",45],["Y-G",65]][k-1];
+  }
+  return ["G",VMAX];
+}
+function step(dt){
+  t+=dt;
+  while(next<=t&&next<=LAST)spawn();
+  for(const r of [...trains]){
+    if(r.ext){r.sig=signal(r)[0];continue}
+    const [sig,sv]=signal(r); r.sig=sig;
+    if(r.dwell>0){r.dwell-=dt;continue}
+    const s=ST.map(a=>r.dir>0?a[1]:END-a[1]).sort((a,b)=>a-b);
+    const toStop=s[r.stop]-r.d;
+    // 정지점까지 제동 가능한 속도 (감속도 1km/h/s)
+    const brake=km2=>Math.sqrt(Math.max(0,km2)*7200*ACC);
+    const b=block(r), toEdge=r.dir>0?(b+1)*BL-km(r):km(r)-b*BL;
+    let target=Math.min(r.lim,VMAX,brake(toStop));
+    if(sig==="R")target=Math.min(target,brake(toEdge-.2));
+    else target=Math.min(target,Math.max(sv,brake(toEdge)));
+    if(r.hold)target=0;
+    r.v=target>r.v?Math.min(target,r.v+ACC*dt):Math.max(target,r.v-(r.hold?3:ACC*1.5)*dt);
+    r.d+=Math.min(r.v*dt/3600,Math.max(0,toStop));
+    if(!r.hold&&s[r.stop]-r.d<.05){
+      r.d=s[r.stop];r.v=0;r.dwell=60;r.stop++;
+      if(live&&!speechSynthesis.speaking)radio(r.id,"관제, "+r.id+". "+ST.find(a=>Math.abs(a[1]-km(r))<.1)?.[0]+"역 도착했습니다.");
+      if(r.stop>=s.length){trains.splice(trains.indexOf(r),1);if(sel===r)sel=null}
+    }
+  }
+}
+function delay(r){ // 평균 200km/h + 정차 1분 기준 계획 대비
+  const plan=r.d/200*3600+Math.max(0,r.stop-1)*60;
+  return Math.max(0,Math.round((t-r.start-plan)/60));
+}
+function draw(){
+  const X=k=>40+k/END*1120, Y=d=>d>0?60:130;
+  let h="";
+  for(const d of [1,-1])for(let i=0;i<N;i++){
+    const k=d+":"+i, occ=trains.some(r=>r.dir===d&&block(r)===i);
+    const c=closed.has(k)?"var(--warn)":occ?"var(--occ)":"var(--line)";
+    h+=`<line data-b="${k}" x1="${X(i*BL)+1}" x2="${X((i+1)*BL)-1}" y1="${Y(d)}" y2="${Y(d)}" stroke="${c}" stroke-width="10" style="cursor:pointer"/>`;
+  }
+  ST.forEach(([n,k],i)=>h+=`<line x1="${X(k)}" x2="${X(k)}" y1="45" y2="145" stroke="var(--ink)" opacity=".35"/><text x="${X(k)}" y="${i%2?175:162}" text-anchor="middle">${n}</text>`);
+  trains.forEach(r=>h+=`<text data-t="${r.id}" x="${X(km(r))}" y="${Y(r.dir)-12}" text-anchor="middle" style="cursor:pointer;font-weight:700;${r===sel?"fill:var(--ok)":""}">${r.dir>0?"":"◀"}${r.id.replace("KTX ","")}${r.dir>0?"▶":""}</text>`);
+  $("map").innerHTML=h;
+  $("rows").innerHTML=trains.map(r=>`<tr data-t="${r.id}" class="${r===sel?"sel":""}"><td>${r.id}</td><td>${r.dir>0?"하행":"상행"}</td><td>${km(r).toFixed(1)} km</td><td>${Math.round(r.v)}</td><td style="color:var(--${r.sig==="G"?"ok":r.sig==="R"?"occ":"warn"})">${r.sig}</td><td>${r.ext?"-":delay(r)+"분"}</td><td>${r.hold?"정지":r.ext?(r.lim<VMAX?"서행 "+r.lim:"직접 운전"):r.lim<VMAX?"서행 "+r.lim:r.dwell>0?"정차 중":"정상"}</td></tr>`).join("")||"<tr><td colspan=7>운행 중인 열차가 없습니다. 첫차는 05:00입니다.</td></tr>";
+  $("clock").textContent=hm(t%86400);
+  $("pick").textContent=sel?sel.id+" 선택":"아래 표에서 열차를 선택하세요";
+}
+// pointerdown: 화면이 계속 다시 그려져도 선택이 놓치지 않게 함
+document.addEventListener("pointerdown",e=>{
+  const a=e.target.closest("[data-t]"), b=e.target.closest("[data-b]");
+  if(a)sel=trains.find(r=>r.id===a.dataset.t);
+  if(b){const k=b.dataset.b;closed.has(k)?closed.delete(k):closed.add(k);const [d,i]=k.split(":");log(`${d>0?"하행":"상행"} ${(i*BL).toFixed(0)}km 구간 ${closed.has(k)?"차단":"차단 해제"}`)}
+  if(a||b)draw();
+});
+document.querySelectorAll("[data-c]").forEach(btn=>btn.onclick=()=>{
+  if(!sel)return;
+  const c=btn.dataset.c;
+  if(c==="hold")sel.hold=true;
+  if(c==="go"){sel.hold=false;sel.lim=VMAX}
+  if(c==="limit")sel.lim=Math.min(VMAX,Math.max(10,+$("lim").value||90));
+  if(sel.ext)send(c==="hold"?"정지 (비상제동)":c==="go"?"운행 재개 (Space로 제동 해제)":"서행 "+sel.lim+"km/h 이하",c==="hold");
+  if(c==="hold")call(sel,"즉시 정차하십시오.","즉시 정차하겠습니다.");
+  if(c==="go")call(sel,"운행을 재개하십시오.","운행 재개하겠습니다.");
+  if(c==="limit")call(sel,"시속 "+sel.lim+"킬로미터 이하로 서행하십시오.",sel.lim+"킬로미터 이하로 서행하겠습니다.");
+  draw();
+});
+$("all").onclick=()=>{trains.forEach(r=>r.hold=true);send("전 열차 비상정지",true);if(window.speechSynthesis)speechSynthesis.cancel();radio("관제","비상, 비상. 전 열차는 즉시 정차하십시오. 반복합니다. 전 열차 즉시 정차. 이상.");draw()};
+
+// 음성 관제
+let ac;
+function beep(){ // 무전 신호음
+  ac=ac||new AudioContext();ac.resume();
+  const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=1200;g.gain.value=.08;
+  o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.12);
+}
+let chatter=false; // 가상 열차 교신이 재생 대기 중인지
+function radio(who,text){
+  log("["+who+"] "+text);
+  if(who==="관제"&&!/KTX/.test(text))send2({type:"log",who,text});
+  if(!$("snd").checked||!window.speechSynthesis)return;
+  const u=new SpeechSynthesisUtterance(text.replace(/KTX (\d+)/g,(_,n)=>"케이티엑스 "+[...n].join(" ")).replace(/ERR/g,"이 알 알"));
+  u.lang="ko-KR";u.rate=1.1;u.pitch=who==="관제"?.85:1.25;
+  // 기관사에게 하는 답은 가상 열차 교신을 끊고 먼저 재생
+  if(/KTX/.test(text))chatter=true;else if(chatter){speechSynthesis.cancel();chatter=false}
+  u.onstart=beep;speechSynthesis.speak(u);
+}
+const where=r=>{const n=ST.reduce((a,b)=>Math.abs(b[1]-km(r))<Math.abs(a[1]-km(r))?b:a);return n[0]+"역 부근, "+Math.round(km(r))+"킬로미터 지점"};
+function call(r,order,back){
+  radio("관제",r.id+" 열차, 여기는 관제. "+order+" 이상.");
+  if(!r.ext)radio(r.id,"관제, "+r.id+" 기관사. "+back+" 이상.");
+}
+function command(raw){
+  const q=raw.replace(/\s/g,"").toUpperCase();
+  $("heard").textContent="인식: "+raw;
+  send2({type:"log",who:"나",text:raw});
+  if($("ai").checked&&err&&!/\d{3}|전열차|모든열차/.test(q)&&driver(q))return;
+  if(/(전|모든)열차.*(정지|정차)/.test(q))return $("all").click();
+  const r=/ERR|이알알|이아르/.test(q)?err:trains.find(x=>!x.ext&&q.includes(x.id.replace("KTX ","")));
+  if(!r)return radio("관제","열차 번호를 확인할 수 없습니다. 다시 송신하십시오.");
+  sel=r;
+  if(/보고|어디|위치/.test(q)){
+    radio("관제",r.id+" 열차, 현재 위치 보고 바랍니다.");
+    return radio(r.ext?"관제 화면":r.id,where(r)+", 속도 "+Math.round(r.v)+"킬로미터입니다.");
+  }
+  const speed=q.replace("KTX","").replace(r.id.replace("KTX ",""),"").match(/(?:서행|감속|속도)\D*(\d+)/);
+  const c=speed?"limit":/정지|정차/.test(q)?"hold":/재개|출발|해제|진행/.test(q)?"go":null;
+  if(!c)return radio("관제","지령 내용을 다시 말씀해 주십시오.");
+  if(speed)$("lim").value=speed[1];
+  document.querySelector(`[data-c="${c}"]`).click();
+}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec, on=false, heard="";
+function talkStart(){
+  if(!SR){$("heard").textContent="이 브라우저는 음성 인식을 지원하지 않습니다. 지령을 입력해 주세요.";return}
+  if(on)return;
+  if(rec)rec.finish();
+  speechSynthesis.cancel();beep();on=true;
+  const r=rec=new SR();r.lang="ko-KR";r.continuous=true;r.interimResults=true;
+  let fail="",done=false,part="";
+  heard="";
+  r.onresult=e=>{part="";for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)heard+=" "+x[0].transcript;else part+=x[0].transcript}};
+  r.onerror=e=>{if(e.error!=="no-speech"&&e.error!=="aborted"){fail=e.error;on=false}};
+  r.finish=()=>{ // 한 번만 처리
+    if(done)return;done=true;
+    if(rec===r){rec=null;on=false}
+    r.onresult=r.onend=null;r.abort();show();
+    const text=(heard+" "+part).trim();
+    if(fail)$("heard").textContent="음성 인식 실패 ("+fail+"). 마이크 권한을 확인해 주세요.";
+    else if(text)command(text);
+  };
+  r.onend=()=>{if(on&&rec===r)r.start();else r.finish()};
+  r.start();show();
+}
+function talkStop(){
+  if(!on){show();return}
+  on=false;beep();show();
+  const r=rec;r.stop();setTimeout(r.finish,700); // 0.7초 뒤에는 무조건 끝내고 답함
+}
+function show(){$("ptt").textContent=on?"● 송신 중 (S로 종료)":"🎙 송신 (S → 3)";send2({type:"mic",on})}
+$("ptt").onclick=()=>on?talkStop():talkStart();
+let armed=0;
+addEventListener("keydown",e=>{
+  if(e.repeat||e.target.matches("textarea,input:not([type=checkbox]):not([type=radio]):not([type=button])"))return;
+  if(e.code==="KeyS"){if(on){talkStop();armed=0}else armed=Date.now()}
+  else if((e.code==="Digit3"||e.code==="Numpad3")&&Date.now()-armed<3000){armed=0;talkStart()}
+  else armed=0;
+});
+$("say").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing&&e.target.value.trim()){command(e.target.value);e.target.value=""}};
+
+// AI 관제사 (규칙 기반)
+const tell=text=>{radio("관제","ERR 열차, 여기는 관제. "+text+" 이상.");send(text,false)};
+let emergency=false, lastSig="", over=0, moving=false;
+const held=new Set();
+function driver(q){ // 기관사(사용자)의 무선에 응답
+  if(/고장|사고|비상|화재|장애물/.test(q)){
+    emergency=true;
+    trains.forEach(r=>{if(!r.ext&&!r.hold){r.hold=true;held.add(r)}});
+    tell("비상 상황 접수했습니다. 열차를 정차시키고 상황을 확인하십시오. 다른 열차는 모두 정지시켰습니다. 조치가 끝나면 보고하십시오.");
+    send("비상 정차",true);return true;
+  }
+  if(/조치완료|복구|해결|이상없/.test(q)&&emergency){
+    emergency=false;held.forEach(r=>r.hold=false);held.clear();
+    tell("조치 완료 확인했습니다. 전 열차 운행을 재개합니다. 제동을 해제하고 주의 운전하십시오.");return true;
+  }
+  if(/출발|발차/.test(q)){
+    const [sig]=signal(err);
+    tell(emergency?"출발 불가합니다. 비상 조치 완료를 먼저 보고하십시오.":sig==="R"?"전방 폐색이 점유 중입니다. 신호가 바뀔 때까지 대기하십시오.":"출발을 허가합니다. 현시 "+sig+" 확인 후 출발하십시오.");return true;
+  }
+  if(/보고|위치|어디/.test(q)){tell("현재 "+where(err)+", 속도 "+Math.round(err.v)+"킬로미터로 확인됩니다.");return true}
+  if(/알겠|수신|양호|확인/.test(q)){log("[관제] 복창 확인");return true}
+  return false;
+}
+const ASPECT={G:"진행 신호입니다.","Y-G":"감속 신호. 시속 65킬로미터 이하로 운전하십시오.",Y:"주의 신호. 시속 45킬로미터 이하로 운전하십시오.","Y-Y":"경계 신호. 시속 25킬로미터 이하로 운전하십시오.",R:"전방 정지 신호. 즉시 정차 준비하십시오."};
+function aiWatch(){
+  if(!$("ai").checked||!err){lastSig="";over=0;return}
+  const [sig,sv]=signal(err);
+  if(sig!==lastSig){if(lastSig||sig!=="G")tell(ASPECT[sig]);lastSig=sig}
+  const max=Math.min(sv,err.lim);
+  over=max<VMAX&&err.v>max+2?over+1:0;
+  if(over===2)tell("속도 초과입니다. 시속 "+max+"킬로미터 이하로 감속하십시오.");
+  if(over===12){tell("감속이 확인되지 않아 비상제동을 체결합니다.");send("비상제동",true)}
+  if(!moving&&err.v>1){moving=true;log("[관제] ERR 출발 확인, "+where(err))}
+  if(moving&&err.v<1){moving=false;tell(where(err)+" 정차 확인했습니다.")}
+}
+setInterval(aiWatch,1000);
+
+// 시뮬레이터 실시간 연동 (같은 브라우저, 같은 주소)
+const ch=new BroadcastChannel("err-ctc");
+const send=(text,stop)=>ch.postMessage({type:"cmd",text,stop});
+const send2=m=>ch.postMessage(m);
+let err=null, seen=0;
+function drop(){if(!err)return;trains.splice(trains.indexOf(err),1);if(sel===err)sel=null;err=null;$("link").textContent="ERR 연결 대기";log("ERR 연결 끊김");draw()}
+ch.onmessage=({data:m})=>{
+  if(m.type==="say")return command(m.text);
+  if(m.type==="key")return m.start?talkStart():talkStop();
+  if(m.type!=="pos")return;
+  if(m.route&&!m.route.startsWith("경부선")){drop();$("link").textContent="ERR: 경부선만 표시";return}
+  seen=Date.now();
+  const k=Math.min(END,Math.max(0,m.km));
+  if(!err){err={id:"ERR",ext:true,dir:1,d:k,v:0,lim:VMAX,hold:false,dwell:0,stop:1,start:t,sig:"G"};trains.push(err);log("ERR 연결됨")}
+  const old=km(err);
+  if(Math.abs(k-old)>.05)err.dir=k>old?1:-1;
+  err.d=err.dir>0?k:END-k;err.v=m.v;
+  $("link").textContent="ERR 연결됨";draw();
+};
+setInterval(()=>{if(err&&Date.now()-seen>5000)drop()},1000);
+
+// 기기 시각까지 미리 계산 (운행 시간 밖이면 05:00부터 시작)
+const now=new Date(), target=now.getHours()*3600+now.getMinutes()*60;
+t=FIRST;
+if(target>FIRST&&target<=LAST)while(t<target)step(5);
+if(location.search.includes("embed"))$("snd").checked=false;
+live=true;log("관제 시작");draw();
+setInterval(()=>{step(.5);draw()},500);
+</script>
+</body>
+</html>
