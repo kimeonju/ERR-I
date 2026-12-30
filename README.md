@@ -110,6 +110,9 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 .station-legend b{color:var(--text)}
 </style>
 </head>
+
+<script src="err-link.js"></script>
+
 <body>
 <header>
 <div>
