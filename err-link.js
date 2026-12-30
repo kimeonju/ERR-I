@@ -45,7 +45,14 @@
     const s=document.body.innerText;
     const v=s.match(/현재 속도\s*([\d.]+)/), p=s.match(/현재 위치\D*?([\d.]+)\s*km/);
     const route=[...document.querySelectorAll("select")].map(e=>e.selectedOptions[0]?.text).find(x=>/선 \(/.test(x||""));
-    if(v&&p)ch.postMessage({type:"pos",v:+v[1],km:+p[1],route:route||""});
+    // 시뮬레이터의 폐색 신호기, 폐색 길이, 다른 열차 현황
+    const sig=s.match(/(Y-G|Y-Y|G|Y|R)\s*(?:진행|감속|주의|경계|정지)\s*·/), len=s.match(/폐색구간:[^\n]*?(\d+)\s*m/);
+    const table=[...document.querySelectorAll("table")].find(t=>t.textContent.includes("ERR와 거리"));
+    const others=[...(table?.querySelectorAll("tr")||[])].map(tr=>{
+      const c=[...tr.cells].map(x=>x.textContent.trim()), k=c[2]?.match(/([\d.]+)\s*km/);
+      return k&&{id:c[0],km:+k[1],v:parseFloat(c[3])||0};
+    }).filter(Boolean);
+    if(v&&p)ch.postMessage({type:"pos",v:+v[1],km:+p[1],route:route||"",sig:sig?.[1],panel:s.match(/신호체계 · 폐색 신호기([\s\S]*?)(?=역행 \/ 제동|$)/)?.[1].trim().slice(0,600),len:len&&+len[1],others});
   },500);
   ch.onmessage=({data:m})=>{
     if(m.type==="mic"){talking=m.on;mic.style.display=m.on?"block":"none";return}
